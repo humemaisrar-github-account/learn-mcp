@@ -32,3 +32,9 @@ Use a synthetic note and keep its returned ID for the sequence.
 - On 2 December 2026, the public Worker listed all four tools and passed a synthetic note lifecycle test. The test created, listed, read and deleted its own note, rejected a malformed ID, and confirmed that the deleted note returned `note_not_found`.
 - ChatGPT selected `list_notes` from a request to show titles and IDs. It also used `create_note`, `list_notes`, and `get_note` in sequence on a synthetic note. After one-time approval it used `delete_note`, then `get_note` reported that the ID no longer existed. The live client evidence is in `chatgpt.png`.
 - Claude selected all four tools on a disposable note. Its first run exposed that the displayed text omitted the note ID. The updated Worker includes IDs and pagination cursors in text and returns the body when reading a note. Typecheck and all four Workers tests passed after the fix. On the updated deployment Claude listed and retrieved the test note, deleted it with one-time approval, and confirmed it could no longer read the ID. The live list tool call is captured in `claude.png`.
+
+## Reflection
+
+- I got hands-on experience getting started with an MCP app, setting up a Cloudflare Worker with KV, and deploying the notes tools.
+- Getting the same flow to work in both clients was tricky. Claude's first response left out the note ID, so we added it to the text and tested again. It made me happy to see the actual results in both ChatGPT and Claude.
+- Next, I want to learn how MCP resources and prompts work and try them myself.
