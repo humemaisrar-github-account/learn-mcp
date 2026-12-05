@@ -16,3 +16,9 @@ From this folder, run `npm ci`, `npm run typecheck`, `npm test` and `npm run dev
 - ChatGPT called the Stockroom Step 01 plugin's `greet` tool with `name: "Humema"` and displayed the structured result `greeting: "Hello, Humema!"`.
 - Claude connected to Stockroom Step 01 with no sign-in. After one-time tool approval, its `greet` call with `name: "Humema"` returned `Hello, Humema!`.
 - `claude.png` and `chatgpt.png` capture the live greeting with the name Humema.
+
+## Reflection
+
+- I learned how a Cloudflare Worker exposes MCP tools and how both clients call the same deployed endpoint.
+- The hardest part was separating deployment issues from tool errors. I worked through the local Inspector check and then repeated the test on the deployed Worker.
+- Next I want to learn how to validate tool inputs and keep notes across requests.

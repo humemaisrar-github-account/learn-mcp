@@ -34,7 +34,7 @@ The connected Stockroom Step 05 plugin explained the five sales tables with `des
 
 Claude called the same two tools against the synthetic company and matched the ChatGPT results. The first attempt surfaced only the tool summaries. The Worker was updated to return the results in both MCP text content and structured content, and the deployed retest showed all five tables and both order counts. [Test chat](https://claude.ai/chat/5a383565-4d66-4357-813d-d746bacdf352)
 
-## Reflection draft
+## Reflection
 
 - I learned how to move a sales spreadsheet into separate Postgres tables and use a remote MCP server to answer business questions from them.
 - The hardest part was connecting the deployed Worker to Neon and verifying the OAuth flow. I got past it by testing the migration, sign-in, company selection and tool calls separately.
