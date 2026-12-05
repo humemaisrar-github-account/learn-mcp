@@ -1,0 +1,31 @@
+{
+	"name": "learn-mcp-step-07",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-05",
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-07.humema-israr09.workers.dev"
+	},
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-07-auth",
+			"database_id": "916e2d1d-a93b-4554-bf81-c062364f4dd3"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "COMPANY_CACHE",
+			"id": "7c68982072bb4b82af21c25ebd1fdb7f"
+		}
+	],
+	"hyperdrive": [
+		{
+			"binding": "SALES_DB",
+			"id": "f2eba11bb664472e8f3c2276a55d1250"
+		},
+		{
+			"binding": "ENTERPRISE_SALES_DB",
+			"id": "d1092b8e5bdc43848dd9495a95e7540d"
+		}
+	]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "learn-mcp-step-07",
+  "version": "1.0.0",
+  "description": "Stockroom sales tools with shared and dedicated tenant routing.",
+  "private": true,
+  "scripts": {
+    "dev": "node --env-file-if-exists=.dev.vars node_modules/wrangler/bin/wrangler.js dev",
+    "test": "vitest run",
+    "test:oauth": "node test/oauth-flow.integration.ts",
+    "test:rls": "node --env-file-if-exists=.dev.vars --env-file-if-exists=.env.migrations test/rls-matrix.integration.ts",
+    "test:tenant-databases": "node --env-file-if-exists=.dev.vars test/tenancy/database-routing.integration.ts",
+    "test:query-scope": "node test/query-scope.integration.ts",
+    "test:sales-isolation": "node --env-file-if-exists=.dev.vars test/sales-isolation.integration.ts",
+    "db:migrate": "node --env-file-if-exists=.env.migrations scripts/migrate.ts",
+    "db:migrate:all": "node --env-file-if-exists=.env.migrations scripts/migrate-all.ts",
+    "db:seed": "node --env-file-if-exists=.env.migrations scripts/seed.ts",
+    "typecheck": "wrangler types && tsc",
+    "deploy": "wrangler deploy"
+  },
+  "type": "module",
+  "dependencies": {
+    "@better-auth/cimd": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.1",
+    "better-auth": "1.7.29",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.1",
+    "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12",
+    "wrangler": "4.169.1"
+  }
+}
