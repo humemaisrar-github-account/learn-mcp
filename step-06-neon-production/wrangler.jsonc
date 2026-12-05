@@ -1,0 +1,21 @@
+{
+	"name": "learn-mcp-step-06",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-05",
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-06.humema-israr09.workers.dev"
+	},
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-06-auth",
+			"database_id": "ba44d9e1-76b4-400c-a257-6d71e6b428b3"
+		}
+	],
+	"hyperdrive": [
+		{
+			"binding": "SALES_DB",
+			"id": "d35665861b32418cbea3ad2460185288"
+		}
+	]
+}
