@@ -34,7 +34,7 @@ The current price is initialized from the most recent observed sale for each pro
 - Claude returned pages `365, 364, 363` and `362, 361, 360`, then created order `366` with one line totalling `30.00`. The evidence is in `claude.png`. [Claude test chat](https://claude.ai/chat/1a51041a-6f7c-4452-aedd-45a1aedfab06)
 - ChatGPT used the same demo company after the Claude write. It returned pages `366, 365, 364` and `363, 362, 361`, then created order `367` with one line totalling `60.00`. The evidence is in `chatgpt.png`. [ChatGPT test chat](https://chatgpt.com/c/6b143fa1-6398-83ee-8a96-cb1266a1f02b)
 
-## Reflection draft
+## Reflection
 
 - I learned how Hyperdrive pools database connections and how Postgres uses a transaction-local company ID to keep sales data separate.
 - The hardest part was verifying the production connection and the write flow. I got past it by checking the Neon certificate chain, testing with the restricted database role, and comparing tool results in Claude and ChatGPT.
