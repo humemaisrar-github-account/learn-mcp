@@ -1,0 +1,4 @@
+/worker-configuration.d.ts
+/.env.migrations
+/.env.retrieval
+!.env.retrieval.example

@@ -1,0 +1,34 @@
+{
+  "name": "learn-mcp-step-08",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-05",
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-08.humema-israr09.workers.dev"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-08-auth",
+      "database_id": "24dc05da-8d29-4bbb-b33d-171fb1ea56fc"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "COMPANY_CACHE",
+      "id": "8400c80cd01c4afe9f5c08f9fa903348"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "SALES_DB",
+      "id": "a0d0eb865b5a4b1088cf11a9f67fc638"
+    },
+    {
+      "binding": "ENTERPRISE_SALES_DB",
+      "id": "06062585ba454d84a437136c13a79f12"
+    }
+  ]
+}
