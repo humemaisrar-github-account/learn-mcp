@@ -1,0 +1,84 @@
+import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import { createOrder, OrderInputError } from "./orders.ts";
+import { forTenant, tenantObjectName, type TenantContext } from "./tenant.ts";
+import type { UserState } from "./user-state.ts";
+
+const id = z.number().int().min(1).max(2_147_483_647);
+const date = z.iso.date();
+const line = z.object({ product_id: id, quantity: z.number().int().min(1).max(1000) }).strict();
+const draft = z.object({
+  customer_id: id,
+  ordered_on: date,
+  items: z.array(line),
+  updated_at: z.number().int(),
+});
+
+export function registerDraftTools(
+  server: McpServer,
+  identity: Pick<TenantContext, "orgId" | "userId">,
+  connectionString: string | undefined,
+  userState: DurableObjectNamespace<UserState>,
+) {
+  const object = () => userState.getByName(tenantObjectName(identity));
+  const succeeded = <T extends Record<string, unknown>>(structuredContent: T) => ({
+    content: [{ type: "text" as const, text: JSON.stringify(structuredContent) }],
+    structuredContent,
+  });
+  const failed = (text: string) => ({ content: [{ type: "text" as const, text }], isError: true });
+
+  server.registerTool("add_to_draft", {
+    description: "Add one product line to the customer's draft order. The draft persists between messages for this signed-in user. Re-adding the same product adds to its quantity. Start a new draft only after clear_draft or submit_draft.",
+    inputSchema: z.object({ customer_id: id, ordered_on: date, product_id: id, quantity: z.number().int().min(1).max(1000) }).strict(),
+    outputSchema: z.object({ draft }),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  }, async (input) => {
+    try {
+      if (!connectionString) return failed("The order service is unavailable. Try again shortly.");
+      const found = await forTenant(connectionString, identity.orgId, (client) => client.query(
+        `SELECT
+           EXISTS (SELECT 1 FROM sales.customers WHERE org_id = $1 AND customer_id = $2) AS customer,
+           EXISTS (SELECT 1 FROM sales.products WHERE org_id = $1 AND product_id = $3) AS product`,
+        [identity.orgId, input.customer_id, input.product_id],
+      ));
+      if (!found.rows[0]?.customer || !found.rows[0]?.product) return failed("Customer or product not found in this company.");
+      const result = await object().addToDraft(input);
+      return result.ok ? succeeded({ draft: result.draft }) : failed(result.error);
+    } catch (error) {
+      return failed(error instanceof Error ? error.message : "The draft service is unavailable. Try again shortly.");
+    }
+  });
+
+  server.registerTool("view_draft", {
+    description: "Show the current draft order for this signed-in user, including its updated time. Returns an empty draft when there is none.",
+    inputSchema: z.object({}).strict(),
+    outputSchema: z.object({ draft: draft.nullable() }),
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  }, async () => succeeded({ draft: await object().viewDraft() }));
+
+  server.registerTool("clear_draft", {
+    description: "Discard the current draft order for this signed-in user without saving it. Use when the user abandons a draft.",
+    inputSchema: z.object({}).strict(),
+    outputSchema: z.object({ cleared: z.boolean() }),
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  }, async () => succeeded({ cleared: await object().clearDraft() }));
+
+  server.registerTool("submit_draft", {
+    description: "Save the current draft order to the company's orders using current catalog prices, then clear the draft. Ask the user to confirm before calling. Do not retry automatically.",
+    inputSchema: z.object({}).strict(),
+    outputSchema: z.object({ order_id: id, lines: z.number().int(), total: z.string() }),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  }, async () => {
+    try {
+      if (!connectionString) return failed("The order service is unavailable. Try again shortly.");
+      const state = object();
+      const current = await state.viewDraft();
+      if (!current) return failed("There is no draft order to submit. Add a line with add_to_draft first.");
+      const order = await forTenant(connectionString, identity.orgId, (client) => createOrder(client, identity.orgId, current));
+      await state.clearDraft();
+      return succeeded(order);
+    } catch (error) {
+      return failed(error instanceof OrderInputError ? error.message : "The order service is unavailable. Try again shortly.");
+    }
+  });
+}

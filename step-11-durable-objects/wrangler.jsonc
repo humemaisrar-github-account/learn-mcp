@@ -1,0 +1,48 @@
+{
+  "name": "learn-mcp-step-11",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-06",
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-11.humema-israr09.workers.dev"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-11-auth",
+      "database_id": "763932db-44fb-4453-b045-ac428de80afd"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "COMPANY_CACHE",
+      "id": "dea55af7370540b190494ae54d1eeb2c"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "SALES_DB",
+      "id": "154fb533e603434986fc3f0c0a259981"
+    },
+    {
+      "binding": "ENTERPRISE_SALES_DB",
+      "id": "f839523bdf8d4e609c64d253286d505d"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["UserState"]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import type { createAuth } from "./auth";
+import type { TenantContext } from "./tenant";
+
+type Auth = ReturnType<typeof createAuth>;
+const memberInput = z.object({ email: z.email().max(254).transform((value) => value.toLowerCase()) }).strict();
+
+export function registerMemberTools(server: McpServer, tenant: TenantContext, auth: Auth, origin: string) {
+  const failure = (text: string) => ({ content: [{ type: "text" as const, text }], isError: true });
+  const forbidden = () => failure("403: Only company administrators can manage members.");
+  const company = { field: "organizationId", value: tenant.orgId };
+
+  server.registerTool("invite_member", {
+    description: "Create a member invitation for the signed-in company. Give the link only to the intended recipient. The server sends no email.",
+    inputSchema: memberInput,
+    outputSchema: z.object({ invitation_url: z.url() }),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  }, async ({ email }) => {
+    if (tenant.role !== "admin") return forbidden();
+    try {
+      const { adapter } = await auth.$context;
+      const invited = await adapter.findOne<{ id: string }>({
+        model: "user", where: [{ field: "email", value: email }],
+      });
+      if (invited && await adapter.findOne({
+        model: "member", where: [company, { field: "userId", value: invited.id }],
+      })) return failure("The recipient already belongs to this company.");
+
+      const active = await adapter.findOne<{ id: string }>({
+        model: "invitation", where: [
+          company, { field: "email", value: email }, { field: "status", value: "pending" },
+          { field: "expiresAt", operator: "gt", value: new Date() },
+        ],
+      });
+      const invitation = active ?? await adapter.create<{ id: string }>({
+        model: "invitation",
+        data: {
+          organizationId: tenant.orgId, email, role: "member", status: "pending", inviterId: tenant.userId,
+          createdAt: new Date(), expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+        },
+      });
+      const url = new URL("/accept-invitation", origin);
+      url.searchParams.set("invitation", invitation.id);
+      const structuredContent = { invitation_url: url.href };
+      return { content: [{ type: "text", text: `Invitation created. Share privately with the recipient: ${url.href}` }], structuredContent };
+    } catch {
+      return failure("The invitation could not be created. Try again shortly.");
+    }
+  });
+
+  server.registerTool("remove_member", {
+    description: "Remove an ordinary member from the signed-in company by email. Confirm with the administrator before calling.",
+    inputSchema: memberInput, outputSchema: z.object({ removed: z.literal(true) }),
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+  }, async ({ email }) => {
+    if (tenant.role !== "admin") return forbidden();
+    try {
+      const { adapter } = await auth.$context;
+      const target = await adapter.findOne<{ id: string }>({ model: "user", where: [{ field: "email", value: email }] });
+      if (!target || target.id === tenant.userId) return failure("Removable member not found in this company.");
+      const removed = await adapter.deleteMany({
+        model: "member", where: [company, { field: "userId", value: target.id }, { field: "role", value: "member" }],
+      });
+      if (removed === 0) return failure("Removable member not found in this company.");
+      return { content: [{ type: "text", text: "Member removed from the current company." }], structuredContent: { removed: true } };
+    } catch {
+      return failure("The member could not be removed. Try again shortly.");
+    }
+  });
+}
