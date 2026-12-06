@@ -1,0 +1,34 @@
+{
+  "name": "learn-mcp-step-10",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-06",
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-10.humema-israr09.workers.dev"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-10-auth",
+      "database_id": "ee814b7a-7070-4240-8d78-36732645c7e0"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "COMPANY_CACHE",
+      "id": "4edfeb378f664a639e406281289a33ee"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "SALES_DB",
+      "id": "6b4544ae52744f5fb7e44b82c9a0a34d"
+    },
+    {
+      "binding": "ENTERPRISE_SALES_DB",
+      "id": "3d83d7ae02924ed98e074c55ad8316cf"
+    }
+  ]
+}
