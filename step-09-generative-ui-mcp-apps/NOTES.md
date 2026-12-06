@@ -22,7 +22,7 @@ Run `npm ci`, `npm run typecheck` and `npm test` in this folder. The pre-scripts
 - For an unknown product ID, ChatGPT surfaced an uncertain callback outcome. The form warned against automatic retry. **Continue in chat** passed the draft and asked chat to check for an existing order before seeking confirmation. The same sales tool rejects foreign or unknown catalog IDs.
 - Both web clients rendered using the standard MCP Apps bridge. The widgets apply host theme variables with light and dark fallbacks. Claude Desktop and a manual dark-mode check were not part of this recorded pass.
 
-## Reflection draft for learner review
+## Reflection
 
 - I learned how one MCP server can use standard resources to display different React widgets in Claude and ChatGPT.
 - The hardest part was testing the order button across hosts. I compared the form results, refreshed the tool schema and checked that the fallback never retries a write automatically.
