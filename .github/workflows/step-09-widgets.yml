@@ -1,0 +1,47 @@
+name: Step 09 widgets and isolation
+on:
+  push:
+    paths: ['step-09-generative-ui-mcp-apps/**', '.github/workflows/step-09-widgets.yml']
+  pull_request:
+    paths: ['step-09-generative-ui-mcp-apps/**', '.github/workflows/step-09-widgets.yml']
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: fixture-owner
+          POSTGRES_DB: stockroom
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: step-09-generative-ui-mcp-apps
+    env:
+      DATABASE_URL: postgresql://postgres:fixture-owner@127.0.0.1:5432/stockroom
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_SALES_DB: postgresql://stockroom_step09_connector:fixture-connector@127.0.0.1:5432/stockroom
+      RETRIEVAL_TEST_EMBEDDER: '1'
+      RETRIEVAL_SHARED_ORG: fixture-shared
+      RETRIEVAL_ENTERPRISE_ORG: fixture-enterprise
+      RETRIEVAL_SHARED_OWNER_URL: postgresql://postgres:fixture-owner@127.0.0.1:5432/stockroom
+      RETRIEVAL_ENTERPRISE_OWNER_URL: postgresql://postgres:fixture-owner@127.0.0.1:5432/stockroom
+      RETRIEVAL_SHARED_CONNECTOR_URL: postgresql://stockroom_step09_connector:fixture-connector@127.0.0.1:5432/stockroom
+      RETRIEVAL_ENTERPRISE_CONNECTOR_URL: postgresql://stockroom_step09_connector:fixture-connector@127.0.0.1:5432/stockroom
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run db:migrate
+      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "ALTER ROLE stockroom_step09_connector PASSWORD 'fixture-connector'"
+      - run: npm run db:seed -- "$RETRIEVAL_SHARED_ORG"
+      - run: npm run db:seed -- "$RETRIEVAL_ENTERPRISE_ORG"
+      - run: npm run embed
+      - run: npm run eval:retrieval
+      - run: npm run test:sales-isolation
