@@ -35,6 +35,12 @@ Both target clients support a custom remote MCP server over streamable HTTP with
 - `chatgpt.png`: ChatGPT asked to add 2 more units of the same product and show the draft. The answer shows previous quantity 3, added quantity 2, total quantity 5, "Draft saved", and `add_to_draft` plus `view_draft` executed, with no order submitted.
 - `chatgpt-2.png`: ChatGPT asked to submit the draft. The answer shows order ID 367, 1 line, total 150.00, draft state afterwards `null`, with `submit_draft` executed and `view_draft` confirming the draft is empty.
 
+## Follow-up changes
+
+Draft submission now uses one persistent revision ID per draft and writes the order and an idempotency receipt in the same tenant transaction. Clearing uses the submitted revision, so completion cannot erase a newer draft.
+
+Deployed follow-up version `8ef74db4-93b6-439b-bff6-7d449984e28c` after applying the migration to both Step 11 branches. The live OAuth smoke test passed. A fresh synthetic account sent 21 concurrent write calls: 20 succeeded and one was refused with “Rate limit reached: at most 20 write calls per user per minute. Try again in 55 seconds”. The rate-limit result was captured via the MCP protocol test, separate from the Claude and ChatGPT chat screenshots. The concurrent draft submission and retry test passed on disposable PostgreSQL.
+
 ## Reflection
 
 What I learned: a Durable Object is one named instance with its own storage and one-at-a-time execution, so a draft built over several tool calls and an exact per-minute write count both fit there, behind an object name derived only from the verified company and user.

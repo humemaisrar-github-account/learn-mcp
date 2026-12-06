@@ -17,6 +17,23 @@ describe("UserState", () => {
     expect(await state.clearDraft()).toBe(false);
   });
 
+  it("shares one revision across concurrent submissions and keeps a newer edit", async () => {
+    const state = env.USER_STATE.getByName(name());
+    const line = { customer_id: 1, ordered_on: "2026-12-01", product_id: 5, quantity: 1 };
+    await state.addToDraft(line);
+    const [first, retry] = await Promise.all([state.submissionSnapshot(), state.submissionSnapshot()]);
+    if (!first || !retry) throw new Error("Expected a draft");
+    expect(retry.revision).toBe(first.revision);
+    await state.addToDraft(line);
+    await state.completeSubmission(first.revision);
+    const edited = await state.submissionSnapshot();
+    expect(edited?.revision).not.toBe(first.revision);
+    expect(edited?.draft.items[0].quantity).toBe(2);
+    if (!edited) throw new Error("Expected the newer draft");
+    await state.completeSubmission(edited.revision);
+    expect(await state.viewDraft()).toBeNull();
+  });
+
   it("refuses to mix two customers in one draft", async () => {
     const state = env.USER_STATE.getByName(name());
     await state.addToDraft({ customer_id: 1, ordered_on: "2026-12-01", product_id: 5, quantity: 1 });

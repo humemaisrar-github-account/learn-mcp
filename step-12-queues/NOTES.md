@@ -35,6 +35,12 @@ Both target clients support a custom remote MCP server over streamable HTTP with
 - `chatgpt.png`: ChatGPT (plugin "Stockroom Step 12") imported the same CSV; the frame shows the prompt, "Worked for 10s", the answer with import ID `45e3f791-…` and accepted row count 6, and the input bar.
 - `chatgpt-2.png`: ChatGPT ran `get_import_status`; the answer shows 6 rows processed — 3 successful, 3 failed, 0 pending, each failing row's reason, and "Status: Finished.", with the input bar visible.
 
+## Follow-up changes
+
+Draft submission now uses one persistent revision ID per draft and writes the order and an idempotency receipt in the same tenant transaction. Clearing uses the submitted revision, so completion cannot erase a newer draft. The import producer requires a company administrator. The consumer rechecks current membership, role and database routing before each order, and stops after removal or demotion. The dead-letter handler marks only the affected batch rows failed. For a future file-upload extension, the server could issue a pre-signed URL for an R2 object under the verified company key, then validate the uploaded CSV and enqueue batches without passing the file through chat.
+
+Deployed follow-up version `9764cca8-23c9-4e24-bbed-488103e7bf07` after applying the migration to both Step 12 branches. Live OAuth and authenticated resources passed. The integration test verifies removal between batches, demotion within one batch, duplicate delivery and dead-letter handling.
+
 ## Reflection
 
 What I learned: a queue lets a tool accept a long import immediately while the real work happens after the response, and because delivery is at least once the consumer has to prove each row still needs doing before it writes.

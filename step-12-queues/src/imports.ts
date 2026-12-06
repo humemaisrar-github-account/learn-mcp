@@ -81,11 +81,12 @@ function chunks<T>(items: T[], size: number): T[][] {
 export async function consumeImportMessage(
   connectionString: string,
   message: ImportMessage,
+  checkAuthority?: () => Promise<string | null>,
 ): Promise<{ done: number; failed: number }> {
   return forTenant(connectionString, message.orgId, async (client, orgId) => {
     const found = await client.query(
-      "SELECT 1 FROM sales.imports WHERE org_id = $1 AND import_id = $2",
-      [orgId, message.importId],
+      "SELECT 1 FROM sales.imports WHERE org_id = $1 AND import_id = $2 AND created_by = $3 FOR UPDATE",
+      [orgId, message.importId, message.userId],
     );
     if (!found.rowCount) return { done: 0, failed: 0 };
     let done = 0;
@@ -99,6 +100,19 @@ export async function consumeImportMessage(
       if (!locked.rowCount || locked.rows[0].status !== "pending") continue;
       try {
         const input = parseRow(row);
+        const refusal = await checkAuthority?.();
+        if (refusal) {
+          await client.query(
+            "UPDATE sales.imports SET refused_reason = $3 WHERE org_id = $1 AND import_id = $2",
+            [orgId, message.importId, refusal],
+          );
+          const refused = await client.query(
+            `UPDATE sales.import_rows SET status = 'failed', error = $3, updated_at = now()
+             WHERE org_id = $1 AND import_id = $2 AND status = 'pending'`,
+            [orgId, message.importId, refusal],
+          );
+          return { done, failed: failed + (refused.rowCount ?? 0) };
+        }
         const order = await createOrder(client, orgId, input);
         await client.query(
           `UPDATE sales.import_rows SET status = 'done', order_id = $4, error = NULL, updated_at = now()
@@ -159,8 +173,8 @@ export async function recordDeadLetter(connectionString: string, message: Import
   await forTenant(connectionString, message.orgId, async (client, orgId) => {
     await client.query(
       `UPDATE sales.import_rows SET status = 'failed', error = $3, updated_at = now()
-       WHERE org_id = $1 AND import_id = $2 AND status = 'pending'`,
-      [orgId, message.importId, deadLetterReason],
+       WHERE org_id = $1 AND import_id = $2 AND status = 'pending' AND row_no = ANY($4::integer[])`,
+      [orgId, message.importId, deadLetterReason, message.rows.map(({ row_no }) => row_no)],
     );
   });
 }
@@ -193,14 +207,18 @@ export async function handleImportMessage(
     const connection = bindings[binding]?.connectionString;
     if (!connection) {
       console.error("No database binding for import message.");
-      return "ack";
+      return "retry";
     }
     if (queueName.endsWith("-dlq")) {
       await recordDeadLetter(connection, message);
-    } else if (!identity) {
-      await refuseImport(connection, message.orgId, message.importId);
     } else {
-      await consumeImportMessage(connection, message);
+      await consumeImportMessage(connection, message, async () => {
+        const current = await resolveTenantContext(bindings.AUTH_DB, { sub: message.userId, org_id: message.orgId });
+        if (!current) return removedReason;
+        if (current.role !== "admin") return "The importing user is no longer a company administrator.";
+        if (current.databaseBinding !== binding) return "The company's database routing changed during the import.";
+        return null;
+      });
     }
     return "ack";
   } catch (error) {
@@ -223,7 +241,7 @@ const statusOutput = z.object({
 
 export function registerImportTools(
   server: McpServer,
-  identity: Pick<TenantContext, "orgId" | "userId">,
+  identity: Pick<TenantContext, "orgId" | "userId" | "role">,
   connectionString: string | undefined,
   queue: Queue,
 ) {
@@ -235,7 +253,7 @@ export function registerImportTools(
 
   server.registerTool("bulk_import_orders", {
     description:
-      `Queue a CSV of orders for background import and return an import ID straight away. The CSV must start with the header ${importHeader}. Each row becomes one order: customer_id and product_id are numbers from this company, ordered_on is YYYY-MM-DD, quantity is 1 to 1000. At most ${maxImportRows} rows per import. Bad rows are reported by get_import_status, not rejected here.`,
+      `Queue a CSV of orders for background import and return an import ID straight away. Company administrators only. The CSV must start with the header ${importHeader}. Each row becomes one order: customer_id and product_id are numbers from this company, ordered_on is YYYY-MM-DD, quantity is 1 to 1000. At most ${maxImportRows} rows per import. Bad rows are reported by get_import_status, not rejected here.`,
     inputSchema: z.object({ csv: z.string().min(1).max(maxCsvLength) }).strict(),
     outputSchema: z.object({
       import_id: z.uuid(),
@@ -244,6 +262,7 @@ export function registerImportTools(
     }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, async ({ csv }) => {
+    if (identity.role !== "admin") return failed("403: Only company administrators can import orders.");
     if (!connectionString) return failed("The import service is unavailable. Try again shortly.");
     const parsed = parseCsv(csv);
     if ("error" in parsed) return failed(parsed.error);
@@ -278,11 +297,9 @@ export function registerImportTools(
     try {
       await queue.sendBatch(messages);
     } catch {
-      await forTenant(connectionString, identity.orgId, (client, orgId) => client.query(
-        "UPDATE sales.imports SET refused_reason = $3 WHERE org_id = $1 AND import_id = $2",
-        [orgId, importId, "The import was recorded but could not be queued. Start it again."],
-      )).catch(() => undefined);
-      return failed("The import was recorded but could not be queued. Start it again.");
+      const reason = "Queue delivery could not be confirmed. Check the import before starting another.";
+      await refuseImport(connectionString, identity.orgId, importId, reason).catch(() => undefined);
+      return failed(`Import ${importId}: ${reason}`);
     }
     return succeeded(
       { import_id: importId, total_rows: parsed.rows.length, batches: messages.length },

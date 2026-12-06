@@ -30,6 +30,10 @@ export class UserState extends DurableObject<Env> {
       items TEXT NOT NULL,
       updated_at INTEGER NOT NULL
     )`);
+    ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS draft_revision (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      revision TEXT NOT NULL
+    )`);
     ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS write_limit (
       window_start INTEGER PRIMARY KEY,
       count INTEGER NOT NULL
@@ -61,6 +65,7 @@ export class UserState extends DurableObject<Env> {
         "items = excluded.items, updated_at = excluded.updated_at",
       saved.customer_id, saved.ordered_on, JSON.stringify(saved.items), saved.updated_at,
     );
+    this.ctx.storage.sql.exec("DELETE FROM draft_revision WHERE id = 1");
     this.ctx.storage.setAlarm(saved.updated_at + draftTtlMs);
     return { ok: true, draft: saved };
   }
@@ -78,9 +83,27 @@ export class UserState extends DurableObject<Env> {
     };
   }
 
+  submissionSnapshot(): { draft: Draft; revision: string } | null {
+    const draft = this.viewDraft();
+    if (!draft) return null;
+    const existing = this.ctx.storage.sql
+      .exec<{ revision: string }>("SELECT revision FROM draft_revision WHERE id = 1").toArray()[0];
+    if (existing) return { draft, revision: existing.revision };
+    const revision = crypto.randomUUID();
+    this.ctx.storage.sql.exec("INSERT INTO draft_revision VALUES (1, ?)", revision);
+    return { draft, revision };
+  }
+
+  completeSubmission(revision: string): void {
+    const current = this.ctx.storage.sql
+      .exec<{ revision: string }>("SELECT revision FROM draft_revision WHERE id = 1").toArray()[0];
+    if (current?.revision === revision) this.clearDraft();
+  }
+
   clearDraft(): boolean {
     const cleared = this.viewDraft() !== null;
     this.ctx.storage.sql.exec("DELETE FROM draft WHERE id = 1");
+    this.ctx.storage.sql.exec("DELETE FROM draft_revision WHERE id = 1");
     this.ctx.storage.deleteAlarm();
     return cleared;
   }
@@ -113,7 +136,7 @@ export class UserState extends DurableObject<Env> {
     const draft = this.viewDraft();
     if (!draft) return;
     if (Date.now() - draft.updated_at >= draftTtlMs) {
-      this.ctx.storage.sql.exec("DELETE FROM draft WHERE id = 1");
+      this.clearDraft();
       return;
     }
     this.ctx.storage.setAlarm(draft.updated_at + draftTtlMs);

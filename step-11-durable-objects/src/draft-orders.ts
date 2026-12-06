@@ -72,10 +72,24 @@ export function registerDraftTools(
     try {
       if (!connectionString) return failed("The order service is unavailable. Try again shortly.");
       const state = object();
-      const current = await state.viewDraft();
+      const current = await state.submissionSnapshot();
       if (!current) return failed("There is no draft order to submit. Add a line with add_to_draft first.");
-      const order = await forTenant(connectionString, identity.orgId, (client) => createOrder(client, identity.orgId, current));
-      await state.clearDraft();
+      const order = await forTenant(connectionString, identity.orgId, async (client, orgId) => {
+        // A receipt and its order commit together, even if the Worker loses the response.
+        await client.query("SELECT pg_advisory_xact_lock(50601, hashtext($1))", [current.revision]);
+        const { rows: [saved] } = await client.query<{ order_id: number; lines: number; total: string }>(
+          "SELECT order_id, lines, total::text FROM sales.draft_submissions WHERE org_id = $1 AND draft_id = $2",
+          [orgId, current.revision],
+        );
+        if (saved) return saved;
+        const created = await createOrder(client, orgId, current.draft);
+        await client.query(
+          "INSERT INTO sales.draft_submissions (org_id, draft_id, order_id, lines, total) VALUES ($1, $2, $3, $4, $5)",
+          [orgId, current.revision, created.order_id, created.lines, created.total],
+        );
+        return created;
+      });
+      await state.completeSubmission(current.revision);
       return succeeded(order);
     } catch (error) {
       return failed(error instanceof OrderInputError ? error.message : "The order service is unavailable. Try again shortly.");
