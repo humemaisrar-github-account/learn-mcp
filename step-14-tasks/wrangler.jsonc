@@ -1,0 +1,78 @@
+{
+  "name": "learn-mcp-step-14",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-06",
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-14.humemaisrarali7.workers.dev"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-14-auth",
+      "database_id": "1f8073e9-d852-4df0-85f0-a81e940e1c7f"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "COMPANY_CACHE",
+      "id": "6a7ba0bbae454c4d96dc380e7a42f172"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "SALES_DB",
+      "id": "fe11ca4393b54a38beb164d785199844"
+    },
+    {
+      "binding": "ENTERPRISE_SALES_DB",
+      "id": "b021ab615bb84514aa276e91674a340d"
+    }
+  ],
+  "workflows": [
+    {
+      "binding": "REPORT_WORKFLOW",
+      "name": "learn-mcp-step-14-sales-report",
+      "class_name": "SalesReportWorkflow"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["UserState"]
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "ORDER_IMPORTS",
+        "queue": "learn-mcp-step-14-order-imports"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "learn-mcp-step-14-order-imports",
+        "max_batch_size": 5,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-14-order-imports-dlq"
+      },
+      {
+        "queue": "learn-mcp-step-14-order-imports-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 10,
+        "max_retries": 3
+      }
+    ]
+  }
+}
