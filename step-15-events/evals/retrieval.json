@@ -1,0 +1,14 @@
+[
+  {"company":"shared","query":"What discounts can new customers get on a first order?","expected":{"document":"Sales rules","line":1}},
+  {"company":"shared","query":"Can damaged products be returned after they are opened?","expected":{"document":"Sales rules","line":2}},
+  {"company":"shared","query":"When are credit invoices payable?","expected":{"document":"Sales rules","line":3}},
+  {"company":"shared","query":"How soon must we report damaged deliveries?","expected":{"document":"Sales rules","line":4}},
+  {"company":"shared","query":"When can we return unopened stock?","expected":{"document":"Sales rules","line":5}},
+  {"company":"shared","query":"Which password manager supports hardware keys?","expected":"abstain"},
+  {"company":"enterprise","query":"What discounts can new customers get on a first order?","expected":{"document":"Sales rules","line":1}},
+  {"company":"enterprise","query":"Can damaged products be returned after they are opened?","expected":{"document":"Sales rules","line":2}},
+  {"company":"enterprise","query":"When are credit invoices payable?","expected":{"document":"Sales rules","line":3}},
+  {"company":"enterprise","query":"How soon must we report damaged deliveries?","expected":{"document":"Sales rules","line":4}},
+  {"company":"enterprise","query":"When can we return unopened stock?","expected":{"document":"Sales rules","line":5}},
+  {"company":"enterprise","query":"What bands played at Woodstock?","expected":"abstain"}
+]
