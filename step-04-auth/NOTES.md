@@ -30,7 +30,7 @@ ChatGPT completed the CIMD sign-in flow. In the [authenticated test chat](https:
 
 Claude completed sign-in using its published CIMD identity. In the [Claude test chat](https://claude.ai/chat/9f5abf86-52c4-47bb-9ddd-d08789b1a128), `list_notes` found the same synthetic note and `get_note` returned its title and body. Both read-only tool calls were approved once for this test.
 
-The recorded authenticated tool responses are saved as `claude.png` and `chatgpt.png`. The deployed sign-in screen is saved as `sign-in.png` with empty credential fields. The connection UI keeps the sign-in, company selection and consent screens consistent, shows a loading state, and distinguishes an expired OAuth request from a failed sign-in. The project defence link is pending.
+The recorded authenticated tool responses are saved as `claude.png` and `chatgpt.png`. The deployed sign-in screen is saved as `sign-in.png` with empty credential fields. The connection UI keeps the sign-in, company selection and consent screens consistent, shows a loading state, and distinguishes an expired OAuth request from a failed sign-in. [Step 04 project defence video](https://drive.google.com/file/d/1X8sZKbq5tOUtRMJMOevSfZRio2OQZLzF/view) (2:39).
 
 ## Reflection
 
