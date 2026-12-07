@@ -22,8 +22,8 @@ Example flow: create a test order and confirm `order.created` with its order ID.
 
 Project defence link pending.
 
-## Reflection draft for learner review
+## Reflection
 
-- I learned why Stockroom writes an event and its order in one transaction, and how the scheduled relay keeps a failed queue send retryable.
-- The hard part was checking that both clients saw the same event without seeing another company's events. I compared the live event IDs and used the Neon test for isolation and retries.
-- Next I want to learn how to monitor delivery failures and decide when an event should lead to a report or a widget.
+- I learned why the order and its event need to be saved together. If the queue is down, the event is still there for the Worker to pick up later.
+- The hardest part was figuring out whether Claude and ChatGPT were showing the same events. Seeing the event IDs match made it click for me, and the Neon test showed that a different company couldn't read them.
+- Next, I'd like to learn how to spot failed deliveries and decide when an event should open a widget or start a report.
