@@ -2,6 +2,8 @@
 
 On 8 December 2026, Step 07 moved to a Cloudflare Free account with new dedicated D1 and KV bindings and separate Hyperdrive configurations for the existing shared and enterprise Neon branches. OAuth passed and a signed-in `list_orders` call returned the fixture order from a new shared-tier test company. The same order ID was refused when requested from a second test company. The dedicated Neon connector passed a direct read-only connection check. The saved client captures are from the original deployment. Reconnect clients and recreate any test-company memberships required for the dedicated-tenant demo.
 
+The [ChatGPT redeploy test](https://chatgpt.com/c/6b183473-b13c-83ee-a2d9-8b268c4bad10) connected a separate fresh shared-tier test company and successfully returned an empty order list and a null cursor. See `chatgpt-redeploy.jpg`.
+
 # Step 07 evidence
 
 - Claude reconnected to the shared Personal company. It read order 365 and verified the administrator's saved settings of PKR, fiscal start month 7 and threshold 7000. [Claude test chat](https://claude.ai/chat/363f9585-3b36-42e8-8f1c-9265e350f00d)
