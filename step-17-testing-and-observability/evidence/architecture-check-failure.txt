@@ -1,0 +1,2 @@
+architecture violation [R1 pg driver import]: /c/Users/WIN 11 PRO/learn-mcp/step-17-testing-and-observability/src/company-settings.ts:1:import pg from "pg";
+architecture check failed.

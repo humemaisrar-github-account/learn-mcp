@@ -1,0 +1,116 @@
+{
+  "name": "learn-mcp-step-17",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "invocation_logs": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-17.humemaisrarali7.workers.dev"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-17-auth",
+      "database_id": "9256cfc8-1b10-47dc-bad0-8b89a680793e"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "COMPANY_CACHE",
+      "id": "806a79f5f865491ca84692ed34c08cac"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "SALES_DB",
+      "id": "046d6c5506f54f859abf338ba717fb2e"
+    },
+    {
+      "binding": "ENTERPRISE_SALES_DB",
+      "id": "7b55314d8c08440fa28d14acb8903b60"
+    }
+  ],
+  "workflows": [
+    {
+      "binding": "REPORT_WORKFLOW",
+      "name": "learn-mcp-step-17-sales-report",
+      "class_name": "SalesReportWorkflow"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      },
+      {
+        "name": "COMPANY_EVENTS",
+        "class_name": "CompanyEventState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["UserState"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["CompanyEventState"]
+    }
+  ],
+  "triggers": { "crons": ["* * * * *"] },
+  "queues": {
+    "producers": [
+      {
+        "binding": "ORDER_IMPORTS",
+        "queue": "learn-mcp-step-17-order-imports"
+      },
+      {
+        "binding": "EVENT_DELIVERY",
+        "queue": "learn-mcp-step-17-events"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "learn-mcp-step-17-order-imports",
+        "max_batch_size": 5,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-17-order-imports-dlq"
+      },
+      {
+        "queue": "learn-mcp-step-17-order-imports-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 10,
+        "max_retries": 3
+      },
+      {
+        "queue": "learn-mcp-step-17-events",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-17-events-dlq"
+      },
+      {
+        "queue": "learn-mcp-step-17-events-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 10,
+        "max_retries": 3
+      }
+    ]
+  }
+}
