@@ -86,11 +86,11 @@ clients, replaces the automated run. The full per-prompt table is in `evals/RESU
 | `screenshots/claude-chat-01.png` … `-05.png` | The sales-chart conversation, top to bottom |
 | `screenshots/claude-report-chat-01.png` … `-07.png` | The report conversation: start, status retry, approval, final `published` status |
 | `chatgpt.png` | `get_sales_summary` chart in the ChatGPT connector |
-| `screenshots/chatgpt-chat-*.png` | The ChatGPT sales-chart and confirmation chats |
+| `screenshots/chatgpt-chat-01.png` … `-05.png` | The ChatGPT sales-chart chat (question, widget, month rows), order 369, and the REMOVE MEMBER confirmation |
 | `evals/chatgpt-pass.jsonl` | The 30 ChatGPT chats captured as accessibility text, one record per prompt |
 | `trace.png` | A Cloudflare trace of `mcp.tool get_sales_summary` → `db.transaction` → `connect` (248 ms total) |
 | `evidence/architecture-check-failure.txt` | The deliberate R1 failure printed by the architecture check |
-| `ci.png` | (added after the push) the passing CI run |
+| `ci.png` | Run #4 for `b93612c`: typecheck, unit tests, architecture check and 11 integration suites green against two separate database clusters |
 
 ## Trade-offs
 
