@@ -90,7 +90,7 @@ clients, replaces the automated run. The full per-prompt table is in `evals/RESU
 | `evals/chatgpt-pass.jsonl` | The 30 ChatGPT chats captured as accessibility text, one record per prompt |
 | `trace.png` | A Cloudflare trace of `mcp.tool get_sales_summary` → `db.transaction` → `connect` (248 ms total) |
 | `evidence/architecture-check-failure.txt` | The deliberate R1 failure printed by the architecture check |
-| `ci.png` | Run #4 for `b93612c`: typecheck, unit tests, architecture check and 11 integration suites green against two separate database clusters |
+| `ci.png` | Run #5 for `625e2a2`: the workflow passed (green check, 1m 32s) |
 
 ## Trade-offs
 
