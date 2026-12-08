@@ -36,7 +36,7 @@ So the monthly-sales-review skill and the company playbook are visible in client
 
 ## Project defence
 
-Link to be added after the milestone recording (step 10 is a defence milestone): it works, one tool end to end, one tenant-isolation decision, one change I made.
+[Step 10 project defence video](https://drive.google.com/file/d/1UbyKTG86p-lfl3E1CGh2SOhcV-Ewys6w/view)
 
 ## Reflection
 
