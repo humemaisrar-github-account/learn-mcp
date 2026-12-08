@@ -20,7 +20,7 @@ Example flow: create a test order and confirm `order.created` with its order ID.
 - A scheduled Worker relays committed events to the queue once a minute. It marks each batch only after the queue accepts it. A failed send leaves the rows pending for the next run. Delivery is at least once, and receivers can deduplicate by event ID.
 - Client evidence: `claude.png` and `chatgpt.png` show both events from the live run with their matching IDs. `claude-2.png` shows the original demo-order prompt and Step 15 connector use. `chatgpt-2.png` shows the original read-only prompt, tool name and first returned event.
 
-Project defence link pending.
+[Watch the Step 15 project defence (1:53)](https://drive.google.com/file/d/1ul062nnETE_QKZdRAinDlWCwRtFX-I8M/view)
 
 ## Reflection
 
