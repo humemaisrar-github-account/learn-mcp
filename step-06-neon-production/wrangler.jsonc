@@ -3,19 +3,19 @@
 	"main": "src/index.ts",
 	"compatibility_date": "2026-12-05",
 	"vars": {
-		"BETTER_AUTH_URL": "https://learn-mcp-step-06.humema-israr09.workers.dev"
+		"BETTER_AUTH_URL": "https://learn-mcp-step-06.humemaisrarali.workers.dev"
 	},
 	"d1_databases": [
 		{
 			"binding": "AUTH_DB",
 			"database_name": "learn-mcp-step-06-auth",
-			"database_id": "ba44d9e1-76b4-400c-a257-6d71e6b428b3"
+			"database_id": "f4baab10-9a5d-472a-bbe7-ec3fc7eb2d08"
 		}
 	],
 	"hyperdrive": [
 		{
 			"binding": "SALES_DB",
-			"id": "d35665861b32418cbea3ad2460185288"
+			"id": "cae2d93870e649f9927a301e7c4ed9d0"
 		}
 	]
 }

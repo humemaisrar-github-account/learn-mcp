@@ -1,4 +1,6 @@
-[Live Step 07 MCP endpoint](https://learn-mcp-step-07.humema-israr09.workers.dev/mcp)
+[Live Step 07 MCP endpoint](https://learn-mcp-step-07.humemaisrarali.workers.dev/mcp)
+
+On 8 December 2026, Step 07 moved to a Cloudflare Free account with new dedicated D1 and KV bindings and separate Hyperdrive configurations for the existing shared and enterprise Neon branches. OAuth passed and a signed-in `list_orders` call returned the fixture order from a new shared-tier test company. The same order ID was refused when requested from a second test company. The dedicated Neon connector passed a direct read-only connection check. The saved client captures are from the original deployment. Reconnect clients and recreate any test-company memberships required for the dedicated-tenant demo.
 
 # Step 07 evidence
 

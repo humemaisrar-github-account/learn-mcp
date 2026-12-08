@@ -1,4 +1,6 @@
-Live MCP URL: https://learn-mcp-step-08.humema-israr09.workers.dev/mcp
+Live MCP URL: https://learn-mcp-step-08.humemaisrarali.workers.dev/mcp
+
+On 8 December 2026, Step 08 moved to a Cloudflare Free account with new dedicated D1 and KV bindings and separate Hyperdrive configurations for its existing shared and enterprise Neon branches. On the new URL, OAuth passed, `list_orders` returned a seeded synthetic order, and `search_sales_policy` cited the synthetic discount rule at line 1. An empty test tenant returned an abstention. The saved Claude and ChatGPT captures are from the original deployment.
 
 # Step 08 · Stockroom semantic search
 

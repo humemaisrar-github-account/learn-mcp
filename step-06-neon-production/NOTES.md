@@ -1,4 +1,6 @@
-[Live Step 06 MCP endpoint](https://learn-mcp-step-06.humema-israr09.workers.dev/mcp)
+[Live Step 06 MCP endpoint](https://learn-mcp-step-06.humemaisrarali.workers.dev/mcp)
+
+On 8 December 2026, Step 06 moved to a Cloudflare Free account with capacity for a dedicated Hyperdrive config. The Worker has a new D1 auth database and uses the existing Step 06 Neon branch. OAuth company selection and consent passed, and a signed-in `list_orders` call returned the fixture order from a new synthetic test company. The saved client captures are from the original deployment. Reconnect clients to the new URL and use a test account on the new auth database.
 
 # Step 06 production data tools
 
