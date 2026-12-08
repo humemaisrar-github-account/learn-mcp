@@ -29,8 +29,8 @@ The bge-m3 run on Neon at the same threshold of 0.40 achieved **10/10 found in t
 
 [Step 08 project defence video](https://drive.google.com/file/d/1AcUIHfdxN-AqoEyqQWDRsZgZqmrzJKis/view)
 
-## Reflection draft for learner review
+## Reflection
 
-- I learned how pgvector can find relevant policy passages and return a citation or abstain when the documents do not cover a question.
-- The hardest part was checking that retrieval stayed inside the signed-in company. I worked through the two-company evaluation and compared the 5% and 15% answers on the live server.
-- Next I want to learn how to present these tool results in an interactive MCP App.
+- I learned how pgvector finds the relevant policy passage and how the tool either cites it or says the policy doesn't cover the question.
+- The hardest part was checking that the search stayed within the signed-in company. Comparing the 5% and 15% answers on the live server made that difference clear.
+- Next, I want to learn how to show those same search results in an interactive MCP App.
