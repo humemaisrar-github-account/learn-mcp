@@ -21,10 +21,10 @@ jobs:
       run:
         working-directory: step-17-testing-and-observability
     env:
-      STEP17_SHARED_OWNER_URL: postgresql://postgres:fixture-owner@127.0.0.1:5432/stockroom
-      STEP17_ENTERPRISE_OWNER_URL: postgresql://postgres:fixture-owner@127.0.0.1:5432/stockroom_enterprise
+      STEP17_SHARED_OWNER_URL: postgresql://stockroom_owner:fixture-owner@127.0.0.1:5432/stockroom
+      STEP17_ENTERPRISE_OWNER_URL: postgresql://stockroom_owner:fixture-owner@127.0.0.1:5433/stockroom_enterprise
       CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_SALES_DB: postgresql://stockroom_step17_connector:fixture-connector@127.0.0.1:5432/stockroom
-      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_ENTERPRISE_SALES_DB: postgresql://stockroom_step17_connector:fixture-connector@127.0.0.1:5432/stockroom_enterprise
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_ENTERPRISE_SALES_DB: postgresql://stockroom_step17_connector:fixture-connector@127.0.0.1:5433/stockroom_enterprise
       RETRIEVAL_TEST_EMBEDDER: '1'
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +35,16 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: bash scripts/check-architecture.sh
-      - run: psql "$STEP17_SHARED_OWNER_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE stockroom_enterprise"
+      # The enterprise tier gets its own cluster, like a dedicated Neon project,
+      # and each cluster gets a non-superuser owner so REVOKE TRUNCATE and forced RLS are real.
+      - run: docker run -d --name enterprise -e POSTGRES_PASSWORD=fixture-owner -e POSTGRES_DB=stockroom_enterprise -p 5433:5432 pgvector/pgvector:pg17
+      - run: for i in $(seq 1 30); do pg_isready -h 127.0.0.1 -p 5433 -U postgres && exit 0; sleep 2; done; exit 1
+      - run: psql "postgresql://postgres:fixture-owner@127.0.0.1:5432/postgres" -v ON_ERROR_STOP=1 -c "CREATE ROLE stockroom_owner LOGIN CREATEROLE CREATEDB PASSWORD 'fixture-owner'"
+      - run: psql "postgresql://postgres:fixture-owner@127.0.0.1:5433/postgres" -v ON_ERROR_STOP=1 -c "CREATE ROLE stockroom_owner LOGIN CREATEROLE CREATEDB PASSWORD 'fixture-owner'"
+      - run: psql "postgresql://postgres:fixture-owner@127.0.0.1:5432/postgres" -v ON_ERROR_STOP=1 -c "ALTER DATABASE stockroom OWNER TO stockroom_owner"
+      - run: psql "postgresql://postgres:fixture-owner@127.0.0.1:5433/postgres" -v ON_ERROR_STOP=1 -c "ALTER DATABASE stockroom_enterprise OWNER TO stockroom_owner"
+      - run: psql "postgresql://postgres:fixture-owner@127.0.0.1:5432/stockroom" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector"
+      - run: psql "postgresql://postgres:fixture-owner@127.0.0.1:5433/stockroom_enterprise" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector"
       - run: npm run db:migrate:all
       - run: psql "$STEP17_SHARED_OWNER_URL" -v ON_ERROR_STOP=1 -c "ALTER ROLE stockroom_step17_connector PASSWORD 'fixture-connector'"
       - run: psql "$STEP17_ENTERPRISE_OWNER_URL" -v ON_ERROR_STOP=1 -c "ALTER ROLE stockroom_step17_connector PASSWORD 'fixture-connector'"
