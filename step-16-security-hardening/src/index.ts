@@ -79,7 +79,7 @@ const handleMcp = createMcpHandler(() => {
   // Records every call, and every changing call in the append-only audit log.
   attachAuditLog(server, identity, connectionString);
   registerSalesTools(server, identity.orgId, connectionString);
-  registerOrderTools(server, identity, connectionString);
+  registerOrderTools(server, identity, connectionString, confirmation);
   registerDraftTools(server, identity, connectionString, userState, confirmation);
   registerWidgets(server);
   registerCompanySettings(server, identity, connectionString, settingsCache, confirmation);

@@ -187,9 +187,10 @@ export function attachAuditLog(
       const started = Date.now();
       try {
         const result = await (handler as AnyRegister)(...args) as
-          { isError?: boolean; resultType?: string } | undefined;
+          { isError?: boolean; resultType?: string; structuredContent?: { confirmation_required?: boolean } } | undefined;
         const outcome = result?.isError ? "error"
-          : result?.resultType === "input_required" ? "confirmation_required" : "ok";
+          : result?.resultType === "input_required" || result?.structuredContent?.confirmation_required === true
+            ? "confirmation_required" : "ok";
         const durationMs = Date.now() - started;
         console.log(JSON.stringify({
           event: "tool_call", tool: name, outcome,

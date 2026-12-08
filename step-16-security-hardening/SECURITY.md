@@ -79,7 +79,7 @@ sent to the client.
 
 ### 3. A destructive action runs without the user's approval
 
-**Fix.** `clear_draft`, `submit_draft`, `remove_member`, `invite_member`, `update_company_settings`, `update_company_playbook`, `add_policy_document`, `bulk_import_orders` and `approve_report` call
+**Fix.** `create_order`, `clear_draft`, `submit_draft`, `remove_member`, `invite_member`, `update_company_settings`, `update_company_playbook`, `add_policy_document`, `bulk_import_orders` and `approve_report` call
 `confirmAction` (`src/security.ts`) before changing anything. Supporting clients get a form
 elicitation that names the exact effect and asks the user to type the tool's word. The state is
 sealed with `createRequestStateCodec` and bound to the company, user, tool and a SHA-256
@@ -87,6 +87,10 @@ fingerprint of the arguments (the confirmation token itself excluded), with a fi
 expiry. Clients without elicitation get the two-call fallback: a summary plus a sealed token
 that must be sent back. A retry whose state is missing, altered, expired, for another tool or
 arguments, or from another company or user is refused and nothing is written.
+
+Direct order creation uses this guard because the server exposes no undo for a saved order.
+The order widget presents a review and requires a separate confirmation click before it returns
+the token. Editing the order clears the pending confirmation.
 
 **Tests.**
 
@@ -99,6 +103,8 @@ arguments, or from another company or user is refused and nothing is written.
   the admin's token; self-removal fails; the row disappears only after the confirming call.
 - `npm run test:tenant-databases`: `update_company_settings` answers with a sealed token
   before writing, and the confirmed retry is the call that changes the company's row.
+- `npm run test:sales-isolation`: an initial order review leaves the order list unchanged.
+  The server refuses a token used by another company or with an edited order date.
 
 ### 4. Scope escalation: a read-only token changes data
 

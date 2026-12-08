@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import type { Client } from "pg";
 import { z } from "zod";
 import { forTenant, type TenantContext } from "./tenant.ts";
-import { markUntrusted, sanitizeUntrustedText, writeChallenge } from "./security.ts";
+import { confirmAction, markUntrusted, sanitizeUntrustedText, writeChallenge, type createConfirmationCodec } from "./security.ts";
 import { appendEvent, claimThresholdEvent, type EmittedEvent } from "./events.ts";
 
 import { widgets } from "./widget-uris.ts";
@@ -80,6 +80,7 @@ export function registerOrderTools(
   server: McpServer,
   identity: Pick<TenantContext, "orgId" | "userId">,
   connectionString: string | undefined,
+  confirmation: ReturnType<typeof createConfirmationCodec>,
 ) {
   async function run<T extends Record<string, unknown>>(operation: Parameters<typeof forTenant<T>>[2]) {
     try {
@@ -158,17 +159,30 @@ export function registerOrderTools(
   })));
 
   server.registerTool("create_order", {
-    description: "Record a new order for your company using current catalog prices. Ask the user to confirm before calling. Do not retry automatically.",
-    inputSchema: z.object({ customer_id: id, ordered_on: date, items: z.array(orderLine).min(1).max(25) }).strict(),
-    outputSchema: z.object({ order_id: id, lines: z.number().int(), total: z.string() }),
+    description: "Record a new order for your company using current catalog prices. The first call requests confirmation. For the two-call fallback, proceed only after user approval with the same order fields and confirmation token. Do not retry automatically.",
+    inputSchema: z.object({ customer_id: id, ordered_on: date, items: z.array(orderLine).min(1).max(25), confirmation_token: z.string().max(4000).optional() }).strict(),
+    outputSchema: z.object({
+      order_id: id.optional(), lines: z.number().int().optional(), total: z.string().optional(),
+      confirmation_required: z.literal(true).optional(), confirmation_token: z.string().optional(), message: z.string().optional(),
+    }).strict().refine((result) => result.confirmation_required
+      ? result.confirmation_token !== undefined && result.message !== undefined
+      : result.order_id !== undefined && result.lines !== undefined && result.total !== undefined),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     scopeChallenge: writeChallenge,
     _meta: { ui: { visibility: ["model", "app"] } },
-  }, async (input) => {
+  }, async (input, ctx) => {
+    const { confirmation_token: _token, ...orderInput } = input;
+    const confirmed = await confirmAction(ctx, confirmation, {
+      tool: "create_order",
+      args: input,
+      word: "CREATE ORDER",
+      message: `Create an order for customer #${input.customer_id} on ${input.ordered_on} at current catalog prices. Items: ${input.items.map(({ product_id, quantity }) => `#${product_id} × ${quantity}`).join(", ")}. Type CREATE ORDER to confirm.`,
+    });
+    if ("result" in confirmed) return confirmed.result;
     try {
       if (!connectionString) throw new Error("Database binding is missing.");
       const { order: created } = await forTenant(connectionString, identity.orgId, (client, orgId) =>
-        createOrder(client, orgId, input, identity.userId));
+        createOrder(client, orgId, orderInput, identity.userId));
       return { content: [{ type: "text" as const, text: JSON.stringify(created) }], structuredContent: created };
     } catch (error) {
       const message = error instanceof OrderInputError ? error.message : "The order service is unavailable. Try again shortly.";

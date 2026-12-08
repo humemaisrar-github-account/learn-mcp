@@ -15,6 +15,7 @@ const salesSummary = z.object({
   truncated: z.boolean(),
 });
 const createdOrder = z.object({ order_id: z.number(), total: z.string() });
+const orderConfirmation = z.object({ confirmation_required: z.literal(true), confirmation_token: z.string(), message: z.string() });
 const reportSummary = z.object({
   total_revenue: z.string(),
   order_count: z.number(),
@@ -66,6 +67,7 @@ function OrderForm() {
   const [message, setMessage] = useState("");
   const [fallback, setFallback] = useState<string>();
   const [finished, setFinished] = useState(false);
+  const [confirmationToken, setConfirmationToken] = useState<string>();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current || finished || !ready) return;
@@ -74,12 +76,22 @@ function OrderForm() {
     inFlight.current = true;
     setSaving(true);
     setFallback(undefined);
-    setMessage("Submitting order…");
+    setMessage(confirmationToken ? "Submitting order…" : "Preparing confirmation…");
     try {
       const result = await app.callServerTool({
         name: "create_order",
-        arguments: { customer_id: Number(fields.get("customer")), ordered_on: String(fields.get("date")), items },
+        arguments: {
+          customer_id: Number(fields.get("customer")), ordered_on: String(fields.get("date")), items,
+          ...(confirmationToken ? { confirmation_token: confirmationToken } : {}),
+        },
       });
+      const confirmation = orderConfirmation.safeParse(result.structuredContent);
+      if (confirmation.success) {
+        setConfirmationToken(confirmation.data.confirmation_token);
+        setMessage(confirmation.data.message.replace(/ Type CREATE ORDER to confirm\.$/, ""));
+        return;
+      }
+      setConfirmationToken(undefined);
       if (result.isError) {
         const detail = result.content?.find((item) => item.type === "text");
         setMessage(detail?.text ?? "Stockroom could not create the order.");
@@ -89,19 +101,20 @@ function OrderForm() {
       setMessage(`Created order #${data.order_id}. Total ${formatAmount.format(Number(data.total))}.`);
       setFinished(true);
     } catch {
+      setConfirmationToken(undefined);
       setMessage("Could not confirm the result. Check recent orders before trying again.");
       setFallback(`Check whether this order already exists. If it does not, show the draft and ask for confirmation before creating it: customer ${fields.get("customer")}, date ${fields.get("date")}, items ${JSON.stringify(items)}.`);
     } finally { inFlight.current = false; setSaving(false); }
   }
-  return <form onSubmit={submit}>
-    <div className="fields"><label>Customer ID<input name="customer" type="number" min="1" max="2147483647" required /></label>
-    <label>Order date<input name="date" type="date" required /></label></div>
-    {lines.map((line) => <div className="fields" key={line}><label>Product ID<input name={`product-${line}`} type="number" min="1" max="2147483647" required /></label>
-      <label>Quantity<input name={`quantity-${line}`} type="number" min="1" max="1000" defaultValue={1} required /></label>
-      {lines.length > 1 && <button type="button" className="remove" onClick={() => setLines(lines.filter((value) => value !== line))}>Remove item</button>}</div>)}
+  return <form onSubmit={submit} onChange={() => { setConfirmationToken(undefined); setMessage(""); }}>
+    <div className="fields"><label>Customer ID<input name="customer" type="number" min="1" max="2147483647" disabled={saving} required /></label>
+    <label>Order date<input name="date" type="date" disabled={saving} required /></label></div>
+    {lines.map((line) => <div className="fields" key={line}><label>Product ID<input name={`product-${line}`} type="number" min="1" max="2147483647" disabled={saving} required /></label>
+      <label>Quantity<input name={`quantity-${line}`} type="number" min="1" max="1000" defaultValue={1} disabled={saving} required /></label>
+      {lines.length > 1 && <button type="button" className="remove" disabled={saving || finished} onClick={() => { setConfirmationToken(undefined); setMessage(""); setLines(lines.filter((value) => value !== line)); }}>Remove item</button>}</div>)}
     <div className="actions"><button type="button" disabled={lines.length >= 25 || saving || finished}
-      onClick={() => { setLines([...lines, next]); setNext(next + 1); }}>Add item</button>
-      <button className="primary" type="submit" disabled={!ready || saving || finished}>Create order</button></div>
+      onClick={() => { setConfirmationToken(undefined); setMessage(""); setLines([...lines, next]); setNext(next + 1); }}>Add item</button>
+      <button className="primary" type="submit" disabled={!ready || saving || finished}>{confirmationToken ? "Confirm order" : "Review order"}</button></div>
     <div className="status" role="status">{message || (!ready && status)}</div>
     {fallback && <button type="button" onClick={async () => {
       try {

@@ -18,7 +18,7 @@ export function registerWidgets(server: McpServer) {
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     _meta: { ui: { resourceUri: widgets.order } },
   }, async () => {
-    const instructions = "Enter the customer ID, order date, product IDs and quantities, review them, and select Create order. If no form appears, provide those values in chat and confirm before any order is created.";
+    const instructions = "Enter the customer ID, order date, product IDs and quantities. Select Review order, then Confirm order if the details are correct. If no form appears, provide those values in chat and confirm when prompted.";
     return { content: [{ type: "text", text: instructions }], structuredContent: { instructions } };
   });
 }
