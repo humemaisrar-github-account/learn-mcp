@@ -2,6 +2,8 @@ Live MCP URL: https://learn-mcp-step-08.humemaisrarali.workers.dev/mcp
 
 On 8 December 2026, Step 08 moved to a Cloudflare Free account with new dedicated D1 and KV bindings and separate Hyperdrive configurations for its existing shared and enterprise Neon branches. On the new URL, OAuth passed, `list_orders` returned a seeded synthetic order, and `search_sales_policy` cited the synthetic discount rule at line 1. An empty test tenant returned an abstention. The saved Claude and ChatGPT captures are from the original deployment.
 
+On 9 December 2026, the [ChatGPT redeploy test](https://chatgpt.com/c/6b187c8d-5e90-83ec-8334-aa6577ddff6e) connected to the new URL via OAuth. In a fresh synthetic company with no policy document, `search_sales_policy` returned an empty passages array and `abstained: true`. See `chatgpt-redeploy.jpg`.
+
 # Step 08 · Stockroom semantic search
 
 The Worker uses the verified company context from Step 07 to select the shared or dedicated Hyperdrive database. The search and document replacement operations use the same transaction helper and pass the authenticated company to PostgreSQL. Policy documents and passages use forced row-level security with company-scoped primary and foreign keys. Document replacement locks its parent record and then replaces passages in one transaction.
