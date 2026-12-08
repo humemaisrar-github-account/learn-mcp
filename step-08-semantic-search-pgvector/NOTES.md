@@ -27,7 +27,7 @@ The bge-m3 run on Neon at the same threshold of 0.40 achieved **10/10 found in t
 - [Claude test chat](https://claude.ai/chat/176a6b61-52fb-4f47-a58c-09e126292e8e) and `claude.png` show the cited 5% rule and an abstention.
 - [ChatGPT test chat](https://chatgpt.com/c/6b1534c2-3530-83ee-9665-618bf84b3f6d) and `chatgpt.png` show the cited 5% rule and `abstained: true`.
 
-Project defence link pending.
+[Step 08 project defence video](https://drive.google.com/file/d/1AcUIHfdxN-AqoEyqQWDRsZgZqmrzJKis/view)
 
 ## Reflection draft for learner review
 
