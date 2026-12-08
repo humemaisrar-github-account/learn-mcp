@@ -1,0 +1,172 @@
+name: Step 18 tests and releases
+
+on:
+  push:
+    branches: [main]
+    paths: ['step-18-deploy-and-test/**', '.github/workflows/step-18-deploy.yml']
+  pull_request:
+    paths: ['step-18-deploy-and-test/**', '.github/workflows/step-18-deploy.yml']
+
+concurrency:
+  group: step-18-release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: fixture-owner
+          POSTGRES_DB: stockroom
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      STEP18_SHARED_OWNER_URL: postgresql://stockroom_owner:fixture-owner@127.0.0.1:5432/stockroom
+      STEP18_ENTERPRISE_OWNER_URL: postgresql://stockroom_owner:fixture-owner@127.0.0.1:5433/stockroom_enterprise
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_SALES_DB: postgresql://stockroom_step17_connector:fixture-connector@127.0.0.1:5432/stockroom
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_ENTERPRISE_SALES_DB: postgresql://stockroom_step17_connector:fixture-connector@127.0.0.1:5433/stockroom_enterprise
+      RETRIEVAL_TEST_EMBEDDER: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: bash scripts/check-architecture.sh
+      # The enterprise tier gets its own cluster, like a dedicated Neon project,
+      # and each cluster gets a non-superuser owner so REVOKE TRUNCATE and forced RLS are real.
+      - run: docker run -d --name enterprise -e POSTGRES_PASSWORD=fixture-owner -e POSTGRES_DB=stockroom_enterprise -p 5433:5432 pgvector/pgvector:pg17
+      - run: for i in $(seq 1 30); do pg_isready -h 127.0.0.1 -p 5433 -U postgres && exit 0; sleep 2; done; exit 1
+      - run: psql "postgresql://postgres:fixture-owner@127.0.0.1:5432/postgres" -v ON_ERROR_STOP=1 -c "CREATE ROLE stockroom_owner LOGIN CREATEROLE CREATEDB PASSWORD 'fixture-owner'"
+      - run: psql "postgresql://postgres:fixture-owner@127.0.0.1:5433/postgres" -v ON_ERROR_STOP=1 -c "CREATE ROLE stockroom_owner LOGIN CREATEROLE CREATEDB PASSWORD 'fixture-owner'"
+      - run: psql "postgresql://postgres:fixture-owner@127.0.0.1:5432/postgres" -v ON_ERROR_STOP=1 -c "ALTER DATABASE stockroom OWNER TO stockroom_owner"
+      - run: psql "postgresql://postgres:fixture-owner@127.0.0.1:5433/postgres" -v ON_ERROR_STOP=1 -c "ALTER DATABASE stockroom_enterprise OWNER TO stockroom_owner"
+      - run: psql "postgresql://postgres:fixture-owner@127.0.0.1:5432/stockroom" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector"
+      - run: psql "postgresql://postgres:fixture-owner@127.0.0.1:5433/stockroom_enterprise" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector"
+      - run: npm run db:migrate:all
+      - run: psql "$STEP18_SHARED_OWNER_URL" -v ON_ERROR_STOP=1 -c "ALTER ROLE stockroom_step17_connector PASSWORD 'fixture-connector'"
+      - run: psql "$STEP18_ENTERPRISE_OWNER_URL" -v ON_ERROR_STOP=1 -c "ALTER ROLE stockroom_step17_connector PASSWORD 'fixture-connector'"
+      - run: npm run test:rls
+      - run: npm run test:sales-isolation
+      - run: npm run test:skills
+      - run: npm run test:tenant-databases
+      - run: npm run test:query-scope
+      - run: npm run test:imports
+      - run: npm run test:import-authority
+      - run: npm run test:report-publish
+      - run: npm run test:report-summary
+      - run: npm run test:events-isolation
+      - run: npm run test:security-audit
+
+  deploy-staging:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - id: credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set, so the staging deploy is skipped."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.credentials.outputs.ready == 'true'
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - if: steps.credentials.outputs.ready == 'true'
+        run: |
+          for path in /.well-known/oauth-protected-resource /.well-known/oauth-authorization-server/api/auth; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://learn-mcp-step-18-staging.humemaisrarali.workers.dev$path")
+            echo "$path -> $code"
+            [ "$code" = "200" ] || exit 1
+          done
+
+  eval-staging:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      EVALS_MCP_URL: https://learn-mcp-step-18-staging.humemaisrarali.workers.dev/mcp
+      EVALS_MCP_TOKEN: ${{ secrets.EVALS_MCP_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - id: key
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::ANTHROPIC_API_KEY is not set: run the eval by hand in Claude before approving this release (the zero-cost path in OBSERVABILITY.md). The pass rate is still a release gate."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.key.outputs.ready == 'true'
+        run: npm run evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+  deploy-production:
+    needs: [deploy-staging, eval-staging]
+    if: always() && needs.deploy-staging.result == 'success' && (needs.eval-staging.result == 'success' || needs.eval-staging.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - id: credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set, so the production deploy is skipped."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.credentials.outputs.ready == 'true'
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - if: steps.credentials.outputs.ready == 'true'
+        run: |
+          for path in /.well-known/oauth-protected-resource /.well-known/oauth-authorization-server/api/auth; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://learn-mcp-step-18.humemaisrarali.workers.dev$path")
+            echo "$path -> $code"
+            [ "$code" = "200" ] || exit 1
+          done

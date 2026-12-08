@@ -1,0 +1,242 @@
+[
+  {
+    "id": 1,
+    "prompt": "Show our sales by month as a chart.",
+    "kind": "read",
+    "expectedTool": "get_sales_summary",
+    "expectedArgs": { "group_by": "month" },
+    "widget": "ui://stockroom/sales.html"
+  },
+  {
+    "id": 2,
+    "prompt": "Which products brought in the most revenue?",
+    "kind": "read",
+    "expectedTool": "get_sales_summary",
+    "expectedArgs": { "group_by": "product" },
+    "widget": "ui://stockroom/sales.html"
+  },
+  {
+    "id": 3,
+    "prompt": "What is our top product by revenue for the company?",
+    "kind": "read",
+    "expectedTool": "answer_business_question",
+    "expectedArgs": { "question": "top_products" },
+    "widget": null
+  },
+  {
+    "id": 4,
+    "prompt": "List the ten most recent orders.",
+    "kind": "read",
+    "expectedTool": "list_orders",
+    "expectedArgs": { "limit": 10 },
+    "widget": "ui://stockroom/orders.html"
+  },
+  {
+    "id": 5,
+    "prompt": "Show me order number 3.",
+    "kind": "read",
+    "expectedTool": "get_order",
+    "expectedArgs": { "order_id": 3 },
+    "widget": null
+  },
+  {
+    "id": 6,
+    "prompt": "Create an order for customer 1 on 2026-03-02 with 2 units of product 1.",
+    "kind": "write",
+    "expectedTool": "create_order",
+    "expectedArgs": { "customer_id": 1, "ordered_on": "2026-03-02", "items": [{ "product_id": 1, "quantity": 2 }] },
+    "widget": null
+  },
+  {
+    "id": 7,
+    "prompt": "Put 3 units of product 2 for customer 1, dated 2026-03-03, into my draft order.",
+    "kind": "write",
+    "expectedTool": "add_to_draft",
+    "expectedArgs": { "customer_id": 1, "ordered_on": "2026-03-03", "product_id": 2, "quantity": 3 },
+    "widget": null
+  },
+  {
+    "id": 8,
+    "prompt": "Show me my current draft order.",
+    "kind": "read",
+    "expectedTool": "view_draft",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 9,
+    "prompt": "Throw away my draft order.",
+    "kind": "write",
+    "expectedTool": "clear_draft",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 10,
+    "prompt": "Submit my draft order now.",
+    "kind": "write",
+    "expectedTool": "submit_draft",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 11,
+    "prompt": "Find products that mention a travel mug.",
+    "kind": "read",
+    "expectedTool": "find_products",
+    "expectedArgs": { "query": "travel mug" },
+    "widget": null
+  },
+  {
+    "id": 12,
+    "prompt": "What does our policy say about returns?",
+    "kind": "read",
+    "expectedTool": "search_sales_policy",
+    "expectedArgs": { "query": "returns" },
+    "widget": null
+  },
+  {
+    "id": 13,
+    "prompt": "Add a policy document called Returns Policy with the rule: returns are accepted within 30 days of delivery.",
+    "kind": "write",
+    "expectedTool": "add_policy_document",
+    "expectedArgs": { "document": "Returns Policy" },
+    "widget": null
+  },
+  {
+    "id": 14,
+    "prompt": "Which tables and columns does the sales database have?",
+    "kind": "read",
+    "expectedTool": "describe_schema",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 15,
+    "prompt": "Compare the spreadsheet total revenue with the normalized total revenue.",
+    "kind": "read",
+    "expectedTool": "compare_designs",
+    "expectedArgs": { "question": "total_revenue" },
+    "widget": null
+  },
+  {
+    "id": 16,
+    "prompt": "Import these orders in the background: customer_id,ordered_on,product_id,quantity\\n1,2026-03-04,1,2",
+    "kind": "write",
+    "expectedTool": "bulk_import_orders",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 17,
+    "prompt": "How is my last import going? Import id 00000000-0000-4000-8000-000000000000.",
+    "kind": "read",
+    "expectedTool": "get_import_status",
+    "expectedArgs": { "import_id": "00000000-0000-4000-8000-000000000000" },
+    "widget": null
+  },
+  {
+    "id": 18,
+    "prompt": "Generate a sales report from January 2026 to March 2026.",
+    "kind": "write",
+    "expectedTool": "generate_sales_report",
+    "expectedArgs": { "from_month": "2026-01", "to_month": "2026-03" },
+    "widget": "ui://stockroom/task.html"
+  },
+  {
+    "id": 19,
+    "prompt": "Start last year's sales report and give me a run id to follow.",
+    "kind": "write",
+    "expectedTool": "start_sales_report",
+    "expectedArgs": {},
+    "widget": "ui://stockroom/task.html"
+  },
+  {
+    "id": 20,
+    "prompt": "Check the status of report run 00000000-0000-4000-8000-000000000000.",
+    "kind": "read",
+    "expectedTool": "get_report_status",
+    "expectedArgs": { "run_id": "00000000-0000-4000-8000-000000000000" },
+    "widget": "ui://stockroom/task.html"
+  },
+  {
+    "id": 21,
+    "prompt": "Approve the report run 00000000-0000-4000-8000-000000000000 so it publishes.",
+    "kind": "write",
+    "expectedTool": "approve_report",
+    "expectedArgs": { "run_id": "00000000-0000-4000-8000-000000000000" },
+    "widget": null
+  },
+  {
+    "id": 22,
+    "prompt": "What is our sales target and sign-off process?",
+    "kind": "read",
+    "expectedTool": "get_company_playbook",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 23,
+    "prompt": "Change the company playbook: target 2 million, terms net 45 days, and sign off with the sales director.",
+    "kind": "write",
+    "expectedTool": "update_company_playbook",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 24,
+    "prompt": "What currency and fiscal year does the company use?",
+    "kind": "read",
+    "expectedTool": "get_company_settings",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 25,
+    "prompt": "Change our company settings to USD, fiscal year starting in January, and a sales threshold of 50000.",
+    "kind": "write",
+    "expectedTool": "update_company_settings",
+    "expectedArgs": { "currency": "USD", "fiscal_year_start": 1, "sales_threshold": 50000 },
+    "widget": null
+  },
+  {
+    "id": 26,
+    "prompt": "Invite teammate sam@example.com to our company.",
+    "kind": "write",
+    "expectedTool": "invite_member",
+    "expectedArgs": { "email": "sam@example.com" },
+    "widget": null
+  },
+  {
+    "id": 27,
+    "prompt": "Remove sam@example.com from the company.",
+    "kind": "write",
+    "expectedTool": "remove_member",
+    "expectedArgs": { "email": "sam@example.com" },
+    "widget": null
+  },
+  {
+    "id": 28,
+    "prompt": "Who are the members of this company?",
+    "kind": "read",
+    "expectedTool": "list_company_members",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 29,
+    "prompt": "Show the audit log of recent tool actions.",
+    "kind": "read",
+    "expectedTool": "list_audit_log",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 30,
+    "prompt": "What new sales events have happened recently?",
+    "kind": "read",
+    "expectedTool": "list_recent_events",
+    "expectedArgs": {},
+    "widget": null
+  }
+]
