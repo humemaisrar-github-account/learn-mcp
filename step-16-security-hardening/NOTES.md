@@ -11,9 +11,10 @@ Live server: https://learn-mcp-step-16.humemaisrarali7.workers.dev/mcp
   moved to it, and the append-only `sales.audit_log` table with forced row-level security.
   `0018_audit_log_truncate.sql`: removes TRUNCATE from the owner on the new table, so every
   business table passes the same RLS matrix check.
-- Destructive tools (`clear_draft`, `submit_draft`, `remove_member`, `bulk_import_orders`) ask
-  for a typed confirmation before changing anything; `list_audit_log` shows the last 50
-  actions to administrators.
+- Destructive or irreversible tools (`clear_draft`, `submit_draft`, `remove_member`,
+  `invite_member`, `update_company_settings`, `update_company_playbook`,
+  `add_policy_document`, `bulk_import_orders`, `approve_report`) ask for a typed confirmation
+  before changing anything; `list_audit_log` shows the last 50 actions to administrators.
 - Results that carry company or outsider-written text are marked untrusted and sanitized;
   widgets render them as text.
 - `SECURITY.md`: the threat model, the ranked risks, each fix and the test that proves it.

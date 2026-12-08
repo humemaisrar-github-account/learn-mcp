@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { writeChallenge } from "./security.ts";
+import { confirmAction, writeChallenge, type createConfirmationCodec } from "./security.ts";
 import { forTenant, resolveTenantContext, type TenantContext } from "./tenant.ts";
 import { monthsBetween, type ReportSummary } from "./report-summary.ts";
 import { widgets } from "./widget-uris.ts";
@@ -315,6 +315,7 @@ export function registerReportTools(
   identity: Pick<TenantContext, "orgId" | "userId" | "role" | "databaseBinding">,
   connectionString: string | undefined,
   workflow: ReportWorkflowBinding,
+  confirmation: ReturnType<typeof createConfirmationCodec>,
 ) {
   const succeeded = <T extends Record<string, unknown>>(structuredContent: T, text: string) => ({
     content: [{ type: "text" as const, text }],
@@ -401,12 +402,13 @@ export function registerReportTools(
 
   server.registerTool("approve_report", {
     description:
-      "Approve one of your company's sales reports that is waiting for approval, which publishes it. Company administrators only. The server re-checks that you are still an administrator when the report publishes.",
-    inputSchema: z.object({ run_id: z.uuid() }).strict(),
+      "Approve one of your company's sales reports that is waiting for approval, which publishes it, after the administrator types the confirmation word. Company administrators only. The server re-checks that you are still an administrator when the report publishes.",
+    inputSchema: z.object({ run_id: z.uuid(), confirmation_token: z.string().max(4000).optional() }).strict(),
     outputSchema: z.object({ run_id: z.uuid(), sent: z.literal(true) }),
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     scopeChallenge: writeChallenge,
-  }, async ({ run_id }) => {
+  }, async (input, ctx) => {
+    const { run_id } = input;
     if (identity.role !== "admin") return failed("403: Only company administrators can approve reports.");
     if (!connectionString) return failed("The sales database is unavailable. Try again shortly.");
     let current: ReportStatus | undefined;
@@ -425,6 +427,11 @@ export function registerReportTools(
     if (current !== "awaiting_approval") {
       return failed(`This report is not waiting for approval (its status is ${current}).`);
     }
+    const confirmed = await confirmAction(ctx, confirmation, {
+      tool: "approve_report", args: input, word: "PUBLISH REPORT",
+      message: `This publishes report run ${run_id} to the company. Type PUBLISH REPORT to confirm.`,
+    });
+    if ("result" in confirmed) return confirmed.result;
     try {
       const instance = await workflow.get(run_id);
       await instance.sendEvent({ type: approvalEventType, payload: { approvedBy: identity.userId } satisfies ApprovalPayload });

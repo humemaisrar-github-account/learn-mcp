@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { playbookSchema, registerPlaybookTools } from "../src/company-playbook.ts";
+import { createConfirmationCodec } from "../src/security.ts";
 import type { TenantContext } from "../src/tenant.ts";
 
 type Invoke = (name: string) => Promise<{ isError?: boolean; content: { text: string }[] }>;
@@ -15,7 +16,8 @@ function toolsFor(role: "member" | "admin", connection: string | undefined): Inv
     },
   } as unknown as McpServer;
   const tenant: TenantContext = { orgId: "org-northwind", userId: "user-1", role, tier: "shared", databaseBinding: "SALES_DB" };
-  registerPlaybookTools(registry, tenant, connection);
+  const confirmation = createConfirmationCodec("playbook-test-key-".padEnd(40, "x"), tenant);
+  registerPlaybookTools(registry, tenant, connection, confirmation);
   return async (name: string) => {
     const handler = tools.get(name);
     if (!handler) throw new Error(`Unknown tool ${name}`);

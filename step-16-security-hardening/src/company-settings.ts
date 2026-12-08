@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { writeChallenge } from "./security.ts";
+import { confirmAction, writeChallenge, type createConfirmationCodec } from "./security.ts";
 import { forTenant, tenantKey, type TenantContext } from "./tenant.ts";
 
 const settings = z.object({
@@ -9,9 +9,14 @@ const settings = z.object({
   sales_threshold: z.number().int().min(0).max(1_000_000_000),
 }).strict();
 
+const updateInput = settings.extend({ confirmation_token: z.string().max(4000).optional() }).strict();
+
 const output = z.object({ settings: settings.nullable() });
 
-export function registerCompanySettings(server: McpServer, tenant: TenantContext, connection: string, cache?: KVNamespace) {
+export function registerCompanySettings(
+  server: McpServer, tenant: TenantContext, connection: string, cache: KVNamespace | undefined,
+  confirmation: ReturnType<typeof createConfirmationCodec>,
+) {
   const key = tenantKey(tenant, "settings");
 
   function result(value: z.infer<typeof settings> | null) {
@@ -45,12 +50,18 @@ export function registerCompanySettings(server: McpServer, tenant: TenantContext
   });
 
   server.registerTool("update_company_settings", {
-    description: "Replace the connected company's settings. Requires an administrator. Fiscal year start is a month from 1 to 12; sales threshold is in whole currency units.",
-    inputSchema: settings, outputSchema: output,
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    description: "Replace the connected company's settings. Requires an administrator and their typed confirmation, because the earlier values are overwritten. Fiscal year start is a month from 1 to 12; sales threshold is in whole currency units.",
+    inputSchema: updateInput, outputSchema: output,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     scopeChallenge: writeChallenge,
-  }, async (input) => {
+  }, async (input, ctx) => {
     if (tenant.role !== "admin") return error("403: Only company administrators can update settings.");
+    const confirmed = await confirmAction(ctx, confirmation, {
+      tool: "update_company_settings", args: input, word: "SAVE SETTINGS",
+      message: `This replaces the company's settings with ${input.currency}, fiscal year starting in month ${input.fiscal_year_start}, and a sales threshold of ${input.sales_threshold}. Type SAVE SETTINGS to confirm.`,
+    });
+    if ("result" in confirmed) return confirmed.result;
+    const { confirmation_token: _ignored, ...value } = input;
     try {
       await forTenant(connection, tenant.orgId, async (client, orgId) => {
         await client.query(
@@ -59,13 +70,13 @@ export function registerCompanySettings(server: McpServer, tenant: TenantContext
            ON CONFLICT (org_id) DO UPDATE SET currency = excluded.currency,
              fiscal_year_start = excluded.fiscal_year_start, sales_threshold = excluded.sales_threshold
            WHERE sales.company_settings.org_id = $1`,
-          [orgId, input.currency, input.fiscal_year_start, input.sales_threshold],
+          [orgId, value.currency, value.fiscal_year_start, value.sales_threshold],
         );
       });
     } catch {
       return error("Company settings could not be saved. Try again shortly.");
     }
     await cache?.delete(key).catch(() => undefined);
-    return result(input);
+    return result(value);
   });
 }

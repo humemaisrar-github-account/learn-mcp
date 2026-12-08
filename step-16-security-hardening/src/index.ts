@@ -82,12 +82,12 @@ const handleMcp = createMcpHandler(() => {
   registerOrderTools(server, identity, connectionString);
   registerDraftTools(server, identity, connectionString, userState, confirmation);
   registerWidgets(server);
-  registerCompanySettings(server, identity, connectionString, settingsCache);
-  registerPlaybookTools(server, identity, connectionString);
+  registerCompanySettings(server, identity, connectionString, settingsCache, confirmation);
+  registerPlaybookTools(server, identity, connectionString, confirmation);
   registerMemberTools(server, identity, auth, origin, confirmation);
-  registerRetrievalTools(server, identity, connectionString, workerEmbedder(ai));
+  registerRetrievalTools(server, identity, connectionString, workerEmbedder(ai), confirmation);
   registerImportTools(server, identity, connectionString, orderImports, confirmation);
-  registerReportTools(server, identity, connectionString, reportWorkflow);
+  registerReportTools(server, identity, connectionString, reportWorkflow, confirmation);
   registerReportTasks(server, identity, connectionString, reportWorkflow, database);
   registerEvents(server, identity, connectionString, companyEvents);
   registerAuditTool(server, identity, connectionString);

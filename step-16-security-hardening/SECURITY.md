@@ -79,7 +79,7 @@ sent to the client.
 
 ### 3. A destructive action runs without the user's approval
 
-**Fix.** `clear_draft`, `submit_draft`, `remove_member` and `bulk_import_orders` call
+**Fix.** `clear_draft`, `submit_draft`, `remove_member`, `invite_member`, `update_company_settings`, `update_company_playbook`, `add_policy_document`, `bulk_import_orders` and `approve_report` call
 `confirmAction` (`src/security.ts`) before changing anything. Supporting clients get a form
 elicitation that names the exact effect and asks the user to type the tool's word. The state is
 sealed with `createRequestStateCodec` and bound to the company, user, tool and a SHA-256
@@ -94,8 +94,11 @@ arguments, or from another company or user is refused and nothing is written.
   different word, another tool or changed arguments are refused; a tampered, expired or
   cross-company state is refused; the fallback token works twice-called only for its own
   company.
-- `npm test` (`test/tenancy/company-members.test.ts`): removing a member needs the admin's
-  token; self-removal fails; the row disappears only after the confirming call.
+- `npm test` (`test/tenancy/company-members.test.ts`): inviting a member returns a sealed
+  token first and creates the invitation only on the confirming call; removing a member needs
+  the admin's token; self-removal fails; the row disappears only after the confirming call.
+- `npm run test:tenant-databases`: `update_company_settings` answers with a sealed token
+  before writing, and the confirmed retry is the call that changes the company's row.
 
 ### 4. Scope escalation: a read-only token changes data
 

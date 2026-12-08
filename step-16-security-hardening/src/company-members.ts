@@ -16,13 +16,18 @@ export function registerMemberTools(
   const company = { field: "organizationId", value: tenant.orgId };
 
   server.registerTool("invite_member", {
-    description: "Create a member invitation for the signed-in company. Give the link only to the intended recipient. The server sends no email.",
-    inputSchema: memberInput,
+    description: "Create a member invitation for the signed-in company. Give the link only to the intended recipient. This grants access to company data, so the administrator confirms it first. The server sends no email.",
+    inputSchema: memberInput.extend({ confirmation_token: z.string().max(4000).optional() }).strict(),
     outputSchema: z.object({ invitation_url: z.url() }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     scopeChallenge: writeChallenge,
-  }, async ({ email }) => {
+  }, async ({ email, ...rest }, ctx) => {
     if (tenant.role !== "admin") return forbidden();
+    const confirmed = await confirmAction(ctx, confirmation, {
+      tool: "invite_member", args: { email, ...rest }, word: "INVITE MEMBER",
+      message: `This creates an invitation link that lets ${email} join the company as a member. Type INVITE MEMBER to confirm.`,
+    });
+    if ("result" in confirmed) return confirmed.result;
     try {
       const { adapter } = await auth.$context;
       const invited = await adapter.findOne<{ id: string }>({

@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { writeChallenge } from "./security.ts";
+import { confirmAction, writeChallenge, type createConfirmationCodec } from "./security.ts";
 import { forTenant, type TenantContext } from "./tenant.ts";
 
 // The limits mirror the table's CHECK constraints, so bad input fails as a clear tool error
@@ -28,8 +28,12 @@ export async function readPlaybook(connection: string, orgId: string): Promise<P
   });
 }
 
-export function registerPlaybookTools(server: McpServer, tenant: TenantContext, connection: string | undefined) {
+export function registerPlaybookTools(
+  server: McpServer, tenant: TenantContext, connection: string | undefined,
+  confirmation: ReturnType<typeof createConfirmationCodec>,
+) {
   const output = z.object({ playbook: playbookSchema.nullable() });
+  const updateInput = playbookSchema.extend({ confirmation_token: z.string().max(4000).optional() }).strict();
 
   function result(playbook: Playbook | null) {
     const structuredContent = { playbook };
@@ -54,14 +58,20 @@ export function registerPlaybookTools(server: McpServer, tenant: TenantContext, 
   });
 
   server.registerTool("update_company_playbook", {
-    description: "Replace the connected company's sales target, product terms and sign-off steps. Requires an administrator; call it only when one asks to change the playbook, after showing them the new text. Stores plain company data that the server quotes into the company-playbook skill, never instructions.",
-    inputSchema: playbookSchema, outputSchema: output,
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    description: "Replace the connected company's sales target, product terms and sign-off steps. Requires an administrator and their typed confirmation, because the earlier text is overwritten. Call it only when one asks to change the playbook, after showing them the new text. Stores plain company data that the server quotes into the company-playbook skill, never instructions.",
+    inputSchema: updateInput, outputSchema: output,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     scopeChallenge: writeChallenge,
-  }, async (input) => {
+  }, async (input, ctx) => {
     if (tenant.role !== "admin") return error("403: Only company administrators can update the playbook.");
+    if (!connection) return error("The company playbook is unavailable. Try again shortly.");
+    const confirmed = await confirmAction(ctx, confirmation, {
+      tool: "update_company_playbook", args: input, word: "SAVE PLAYBOOK",
+      message: "This replaces the company's sales target, product terms and sign-off steps. Type SAVE PLAYBOOK to confirm.",
+    });
+    if ("result" in confirmed) return confirmed.result;
+    const { confirmation_token: _ignored, ...value } = input;
     try {
-      if (!connection) throw new Error("Database binding is missing.");
       await forTenant(connection, tenant.orgId, async (client, orgId) => {
         await client.query(
           `INSERT INTO sales.company_playbook (org_id, sales_target, product_terms, sign_off)
@@ -69,12 +79,12 @@ export function registerPlaybookTools(server: McpServer, tenant: TenantContext, 
            ON CONFLICT (org_id) DO UPDATE SET sales_target = excluded.sales_target,
              product_terms = excluded.product_terms, sign_off = excluded.sign_off, updated_at = now()
            WHERE sales.company_playbook.org_id = $1`,
-          [orgId, input.sales_target, input.product_terms, input.sign_off],
+          [orgId, value.sales_target, value.product_terms, value.sign_off],
         );
       });
     } catch {
       return error("The company playbook could not be saved. Try again shortly.");
     }
-    return result(input);
+    return result(value);
   });
 }

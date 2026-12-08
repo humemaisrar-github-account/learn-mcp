@@ -58,9 +58,10 @@ it("scopes invitation and removal to the active company and rejects member write
   expect(await memberTools.tools.get("invite_member")!({ email: "guest@example.test" })).toMatchObject({ isError: true });
   expect(await memberTools.tools.get("remove_member")!({ email: "staff@example.test" })).toMatchObject({ isError: true });
   expect(() => invite({ org_id: "b", email: "guest@example.test" })).toThrow();
-  const created = await invite({ email: "guest@example.test" });
+  const created = await adminTools.run("invite_member", { email: "guest@example.test" });
   expect(created).toMatchObject({ structuredContent: { invitation_url: expect.stringContaining("/accept-invitation?invitation=") } });
-  expect(await invite({ email: "guest@example.test" })).toEqual(created);
+  const again = await adminTools.run("invite_member", { email: "guest@example.test" });
+  expect(again).toMatchObject({ structuredContent: { invitation_url: (created as { structuredContent: { invitation_url: string } }).structuredContent.invitation_url } });
   expect(await db.prepare("SELECT organizationId, role FROM invitation").all()).toMatchObject({
     results: [{ organizationId: "a", role: "member" }],
   });

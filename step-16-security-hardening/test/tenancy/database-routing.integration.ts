@@ -4,6 +4,7 @@ import { URL } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { registerCompanySettings } from "../../src/company-settings.ts";
+import { createConfirmationCodec } from "../../src/security.ts";
 import { forTenant, type TenantContext } from "../../src/tenant.ts";
 import { tenantConnection } from "../../src/tenant-router.ts";
 
@@ -21,14 +22,25 @@ const response = z.object({ isError: z.boolean().optional(), structuredContent: 
 function handlers(context: TenantContext) {
   const connection = tenantConnection(context, bindings);
   assert.ok(connection);
+  const confirmation = createConfirmationCodec("routing-test-key-".padEnd(40, "x"), context);
+  const ctx = {
+    mcpReq: { _meta: {}, inputResponses: undefined, requestState: () => undefined },
+  } as never;
   const handlers = new Map<string, (input: unknown) => Promise<unknown>>();
   const server = {
-    registerTool(name: string, definition: { inputSchema: z.ZodType }, handle: (input: unknown) => Promise<unknown>) {
-      handlers.set(name, (input) => handle(definition.inputSchema.parse(input)));
+    registerTool(name: string, definition: { inputSchema: z.ZodType }, handle: (input: unknown, context: unknown) => Promise<unknown>) {
+      handlers.set(name, (input) => handle(definition.inputSchema.parse(input), ctx));
     },
   } as unknown as McpServer;
-  registerCompanySettings(server, context, connection);
-  return async (name: string, input: unknown = {}) => response.parse(await handlers.get(name)!(input));
+  registerCompanySettings(server, context, connection, undefined, confirmation);
+  return async (name: string, input: unknown = {}) => {
+    const tool = handlers.get(name)!;
+    const first = response.parse(await tool(input));
+    const token = (first.structuredContent as { confirmation_token?: string } | undefined)?.confirmation_token;
+    if (!token) return first;
+    assert.equal(typeof input, "object");
+    return response.parse(await tool({ ...(input as Record<string, unknown>), confirmation_token: token }));
+  };
 }
 
 const sharedTools = handlers(pooled);
