@@ -47,6 +47,13 @@ Live server: https://learn-mcp-step-16.humemaisrarali7.workers.dev/mcp
   created, no data modified.
 - `chatgpt-refusal.png`: ChatGPT's `get_order` call gets the same `Order not found in this
   company.` error and makes no retry or write.
+- Follow-up on 8 December 2026: `npm run test:sales-isolation` passed against the Neon test
+  database. It read seeded order 1 as its owning test tenant, confirmed another test tenant
+  received the same error as for a missing order, and checked that the confirmation token
+  could not be used by that second tenant. A separate read-only call to the deployed Step 16
+  MCP connector returned `INVALID_ARGUMENT` and `Order not found in this company.` for order 1
+  under the connected company. The paired ownership and refusal are verified by the integration
+  test. The screenshots above show the earlier missing-order checks.
 - After the live checks, both test policy documents were replaced with harmless text through
   `add_policy_document`, so the company's policy set is left clean.
 
