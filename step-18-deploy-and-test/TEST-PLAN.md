@@ -3,7 +3,7 @@
 Run this against the production server, then repeat the short pass against staging before each release. Tick a box only after you see the result in that client. A tick in Claude is not a tick in ChatGPT: the same server behaves differently in each host, and that difference is what this plan finds.
 
 - **Production:** `https://learn-mcp-step-18.humemaisrarali.workers.dev/mcp`
-- **Staging:** `https://learn-mcp-step-18-staging.humemaisrarali.workers.dev/mcp`
+- **Staging:** `https://learn-mcp-step-18-staging.humemaisrarali7.workers.dev/mcp`
 
 Sign in with the Stockroom demo account and choose the same company in every client, so results are comparable. Widgets need a host that supports MCP Apps: claude.ai and Claude Desktop render them today; in ChatGPT, where support is still rolling out, the tool must still answer with text. Record what you see, not what you expect.
 

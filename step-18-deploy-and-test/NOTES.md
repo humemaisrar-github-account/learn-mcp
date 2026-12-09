@@ -3,12 +3,12 @@ https://learn-mcp-step-18.humemaisrarali.workers.dev/mcp
 ## Environments and release
 
 - **Production:** Worker `learn-mcp-step-18` at the URL above, with its own D1, KV namespace, Hyperdrive configs, queue, Workflow (`learn-mcp-step-18-sales-report`), Durable Objects and the Neon production branch.
-- **Staging:** the `env.staging` block, deployed as `learn-mcp-step-18-staging` (`https://learn-mcp-step-18-staging.humemaisrarali.workers.dev/mcp`). Both endpoints answer HTTP 401 without a token, which is what I expect from the auth layer.
+- **Staging:** the `env.staging` block, deployed as `learn-mcp-step-18-staging` (`https://learn-mcp-step-18-staging.humemaisrarali7.workers.dev/mcp`). Staging moved to the second Free Cloudflare account on 9 December 2026 after its original Hyperdrive configs went missing. The replacement has its own D1, KV, two Hyperdrive configs, queues, Workflow and secrets, while retaining the existing staging Neon branches. The production endpoint is unchanged.
 - **Development:** local `wrangler dev` against Neon branch `step-18`.
 - Each environment has its own `BETTER_AUTH_SECRET`, set with `wrangler secret put` for that environment (and in the git-ignored local `.dev.vars`). Nothing secret is committed; `.dev.vars.example` holds placeholders only.
 - I practised the release flow in `RELEASE.md`: `wrangler versions upload`, then `wrangler versions deploy`, then `wrangler rollback` to the earlier good version `4e732d0e-e8a7-4cb2-bd9c-9f149c8a8e83` to see that recovery works.
-- CI is `.github/workflows/step-18-deploy.yml`. Run [48117667590](https://github.com/humemaisrar-github-account/learn-mcp/actions/runs/48117667590) was green: a `pgvector/pgvector:pg17` service, a second enterprise cluster on 5433, owner roles, migrations and all 11 integration suites. The staging deploy, staging eval and production deploy jobs are gated on repository secrets; they skip with a notice until `CLOUDFLARE_API_TOKEN` (and, for the eval, `ANTHROPIC_API_KEY`) are added.
-- Free-plan headroom after this step: Hyperdrive 9/10 configs, Neon 9/10 branches, D1 5/10 databases, Queues 8/10.
+- CI is `.github/workflows/step-18-deploy.yml`. Run [48117667590](https://github.com/humemaisrar-github-account/learn-mcp/actions/runs/48117667590) passed typecheck, tests, architecture and all 11 integration suites. The staging deploy, staging eval and production deploy commands were skipped. The staging workflow now points to the restored URL and uses the separate `CLOUDFLARE_STAGING_API_TOKEN` secret when supplied.
+- After the staging redeploy, a synthetic OAuth account passed company selection, consent and PKCE. The authenticated MCP endpoint listed the tools and all three self-contained widgets, then `list_orders` returned an empty list for the empty company. The tenant-routing and sales-isolation integration suites passed against the existing staging Neon branches. A separate signed-in call to production returned an order.
 
 ## Cross-client test plan on production
 
@@ -46,9 +46,9 @@ Practice: 1 C, 2 A, 3 B, 4 C, 5 B, 6 A, 7 D, 8 C, 9 D, 10 A
 ## Trade-offs
 
 - The server lives on `workers.dev` rather than a custom domain. That is free and works today, but a custom domain gives a stable, branded hostname and its own TLS; when I move, every connector URL and the token audience must change together.
-- The CI deploy and eval jobs are written but skip until repository secrets exist. I chose not to create a Cloudflare API token just for the bootcamp; adding `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `ANTHROPIC_API_KEY` turns them on with no workflow change.
+- The CI deploy and eval commands require repository secrets. See `RELEASE.md` for the separate staging and production tokens and the eval credentials. The restored staging deployment and its checks were run manually.
 - I did not run the paid `npm run evals` because I have no Claude API credits. Following the zero-cost workflow, `scripts/evals.ts` stays in the deliverable and the manual pass in claude.ai and ChatGPT is the evidence instead.
-- The free plan leaves one Hyperdrive config and one Neon branch free, so another environment (or a large enterprise tenant) needs cleanup first. `docs/costs-and-cleanup.md` lists what to remove.
+- Staging uses the final two Hyperdrive slots on the second Free Cloudflare account. Check capacity before adding another environment.
 - Seed data is copied from the demo company, which is right for a bootcamp. A real client's production rows would arrive through imports or its own system.
 
 ## Project defence

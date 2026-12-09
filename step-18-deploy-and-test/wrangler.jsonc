@@ -118,8 +118,9 @@
   "env": {
     "staging": {
       "name": "learn-mcp-step-18-staging",
+      "account_id": "411cdc4be18abf63e2a87967a82a7ed9",
       "vars": {
-        "BETTER_AUTH_URL": "https://learn-mcp-step-18-staging.humemaisrarali.workers.dev"
+        "BETTER_AUTH_URL": "https://learn-mcp-step-18-staging.humemaisrarali7.workers.dev"
       },
       "ai": {
         "binding": "AI"
@@ -128,23 +129,23 @@
         {
           "binding": "AUTH_DB",
           "database_name": "learn-mcp-step-18-auth-staging",
-          "database_id": "22dc1b6e-fd54-4152-964f-3031bde1e3d7"
+          "database_id": "d601e6f2-8119-47b5-a2e9-7463eaa2a56c"
         }
       ],
       "kv_namespaces": [
         {
           "binding": "COMPANY_CACHE",
-          "id": "be8593191cc9412498c86672544988d3"
+          "id": "a903f1a8985a41ec84e5e9ead5a9866a"
         }
       ],
       "hyperdrive": [
         {
           "binding": "SALES_DB",
-          "id": "3279ede2f2294fb7ad9c0a33cb45c64d"
+          "id": "437366984a304a578a4a13ec916eeae0"
         },
         {
           "binding": "ENTERPRISE_SALES_DB",
-          "id": "e38f4ea8134643e381aaf81d47c61cf9"
+          "id": "e502df71885f463b89d6d33c7ab0d8c6"
         }
       ],
       "workflows": [

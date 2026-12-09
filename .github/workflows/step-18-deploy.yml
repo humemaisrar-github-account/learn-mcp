@@ -83,23 +83,22 @@ jobs:
       - run: npm ci
       - id: credentials
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::CLOUDFLARE_API_TOKEN is not set, so the staging deploy is skipped."
+            echo "::notice::CLOUDFLARE_STAGING_API_TOKEN is not set, so the staging deploy is skipped."
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.credentials.outputs.ready == 'true'
         run: npx wrangler deploy --env staging
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
       - if: steps.credentials.outputs.ready == 'true'
         run: |
           for path in /.well-known/oauth-protected-resource /.well-known/oauth-authorization-server/api/auth; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "https://learn-mcp-step-18-staging.humemaisrarali.workers.dev$path")
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://learn-mcp-step-18-staging.humemaisrarali7.workers.dev$path")
             echo "$path -> $code"
             [ "$code" = "200" ] || exit 1
           done
@@ -111,7 +110,7 @@ jobs:
       run:
         working-directory: step-18-deploy-and-test
     env:
-      EVALS_MCP_URL: https://learn-mcp-step-18-staging.humemaisrarali.workers.dev/mcp
+      EVALS_MCP_URL: https://learn-mcp-step-18-staging.humemaisrarali7.workers.dev/mcp
       EVALS_MCP_TOKEN: ${{ secrets.EVALS_MCP_TOKEN }}
     steps:
       - uses: actions/checkout@v4

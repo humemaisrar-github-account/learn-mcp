@@ -7,7 +7,7 @@ Use this for every production release. Read it before the first one, then follow
 | | Development | Staging | Production |
 | --- | --- | --- | --- |
 | What runs | `npm run dev` on your laptop | Worker `learn-mcp-step-18-staging` | Worker `learn-mcp-step-18` |
-| `/mcp` URL | `http://localhost:8787/mcp` | `https://learn-mcp-step-18-staging.humemaisrarali.workers.dev/mcp` | `https://learn-mcp-step-18.humemaisrarali.workers.dev/mcp` |
+| `/mcp` URL | `http://localhost:8787/mcp` | `https://learn-mcp-step-18-staging.humemaisrarali7.workers.dev/mcp` | `https://learn-mcp-step-18.humemaisrarali.workers.dev/mcp` |
 | Neon branch | `step-18` | `step-18-staging` | `step-18-production` |
 | Enterprise branch | `step-18-enterprise` | `step-18-enterprise-staging` | `step-18-enterprise-production` |
 | D1 database | local Miniflare | `learn-mcp-step-18-auth-staging` | `learn-mcp-step-18-auth` |
@@ -58,7 +58,8 @@ CI needs these repository secrets (Settings → Secrets and variables → Action
 | Secret | Used for |
 | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | Wrangler deploys; scope it to this account's Workers, D1, KV, Queues and Hyperdrive |
-| `CLOUDFLARE_ACCOUNT_ID` | The account the deploys go to |
+| `CLOUDFLARE_ACCOUNT_ID` | The production Cloudflare account |
+| `CLOUDFLARE_STAGING_API_TOKEN` | Deploy token scoped to the staging Cloudflare account specified in `env.staging.account_id` |
 | `ANTHROPIC_API_KEY` | Optional: the staging eval gate. Without it the gate is a manual pass |
 | `EVALS_MCP_TOKEN` | Optional: a token for the eval client to call the authenticated staging server |
 
