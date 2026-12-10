@@ -95,10 +95,10 @@ jobs:
         run: npx wrangler deploy --env staging
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
-      - if: steps.credentials.outputs.ready == 'true'
+      - name: Verify live staging OAuth discovery
         run: |
-          for path in /.well-known/oauth-protected-resource /.well-known/oauth-authorization-server/api/auth; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "https://learn-mcp-step-18-staging.humemaisrarali7.workers.dev$path")
+          for path in /.well-known/oauth-protected-resource/mcp /.well-known/oauth-authorization-server/api/auth; do
+            code=$(curl --silent --show-error --max-time 20 -o /dev/null -w "%{http_code}" "https://learn-mcp-step-18-staging.humemaisrarali7.workers.dev$path")
             echo "$path -> $code"
             [ "$code" = "200" ] || exit 1
           done
