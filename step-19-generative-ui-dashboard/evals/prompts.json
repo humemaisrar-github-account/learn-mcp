@@ -1,0 +1,162 @@
+[
+  {
+    "id": 1,
+    "prompt": "How are we doing this quarter?",
+    "kind": "read",
+    "expectedTool": "get_sales_kpis",
+    "expectedArgs": { "period": "latest_quarter" },
+    "widget": "ui://stockroom/kpis.html"
+  },
+  {
+    "id": 2,
+    "prompt": "Give me the key numbers for last month.",
+    "kind": "read",
+    "expectedTool": "get_sales_kpis",
+    "expectedArgs": { "period": "latest_month" },
+    "widget": "ui://stockroom/kpis.html"
+  },
+  {
+    "id": 3,
+    "prompt": "Show last year at a glance: revenue, orders and our top customer.",
+    "kind": "read",
+    "expectedTool": "get_sales_kpis",
+    "expectedArgs": { "period": "latest_year" },
+    "widget": "ui://stockroom/kpis.html"
+  },
+  {
+    "id": 4,
+    "prompt": "Show the KPI cards for the quarter before the latest one.",
+    "kind": "read",
+    "expectedTool": "get_sales_kpis",
+    "expectedArgs": { "period": "previous_quarter" },
+    "widget": "ui://stockroom/kpis.html"
+  },
+  {
+    "id": 5,
+    "prompt": "Show our sales by month as a chart.",
+    "kind": "read",
+    "expectedTool": "get_sales_summary",
+    "expectedArgs": { "group_by": "month" },
+    "widget": "ui://stockroom/sales.html"
+  },
+  {
+    "id": 6,
+    "prompt": "Which products brought in the most revenue?",
+    "kind": "read",
+    "expectedTool": "get_sales_summary",
+    "expectedArgs": { "group_by": "product" },
+    "widget": "ui://stockroom/sales.html"
+  },
+  {
+    "id": 7,
+    "prompt": "Which customers spent the most?",
+    "kind": "read",
+    "expectedTool": "get_sales_summary",
+    "expectedArgs": { "group_by": "customer" },
+    "widget": "ui://stockroom/sales.html"
+  },
+  {
+    "id": 8,
+    "prompt": "List the ten most recent orders.",
+    "kind": "read",
+    "expectedTool": "list_orders",
+    "expectedArgs": { "limit": 10 },
+    "widget": "ui://stockroom/orders.html"
+  },
+  {
+    "id": 9,
+    "prompt": "Show the orders placed in March 2025.",
+    "kind": "read",
+    "expectedTool": "list_orders",
+    "expectedArgs": { "from": "2025-03-01", "to": "2025-03-31" },
+    "widget": "ui://stockroom/orders.html"
+  },
+  {
+    "id": 10,
+    "prompt": "Show the orders that include product 5.",
+    "kind": "read",
+    "expectedTool": "list_orders",
+    "expectedArgs": { "product_id": 5 },
+    "widget": "ui://stockroom/orders.html"
+  },
+  {
+    "id": 11,
+    "prompt": "Show me order number 12.",
+    "kind": "read",
+    "expectedTool": "get_order",
+    "expectedArgs": { "order_id": 12 },
+    "widget": null
+  },
+  {
+    "id": 12,
+    "prompt": "Open the order-entry form so I can enter a new order.",
+    "kind": "read",
+    "expectedTool": "open_order_form",
+    "expectedArgs": {},
+    "widget": "ui://stockroom/order.html"
+  },
+  {
+    "id": 13,
+    "prompt": "I want to fill in a new order on screen.",
+    "kind": "read",
+    "expectedTool": "open_order_form",
+    "expectedArgs": {},
+    "widget": "ui://stockroom/order.html"
+  },
+  {
+    "id": 14,
+    "prompt": "Make a sales report for 2025.",
+    "kind": "write",
+    "expectedTool": "generate_sales_report",
+    "expectedArgs": { "from_month": "2025-01", "to_month": "2025-12" },
+    "widget": "ui://stockroom/task.html"
+  },
+  {
+    "id": 15,
+    "prompt": "What was our total revenue?",
+    "kind": "read",
+    "expectedTool": "answer_business_question",
+    "expectedArgs": { "question": "total_revenue" },
+    "widget": null
+  },
+  {
+    "id": 16,
+    "prompt": "What is our average order value?",
+    "kind": "read",
+    "expectedTool": "answer_business_question",
+    "expectedArgs": { "question": "average_order_value" },
+    "widget": null
+  },
+  {
+    "id": 17,
+    "prompt": "Which cities bring in the most revenue?",
+    "kind": "read",
+    "expectedTool": "answer_business_question",
+    "expectedArgs": { "question": "revenue_by_city" },
+    "widget": null
+  },
+  {
+    "id": 18,
+    "prompt": "Describe the sales database schema.",
+    "kind": "read",
+    "expectedTool": "describe_schema",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 19,
+    "prompt": "Compare the spreadsheet and normalized total revenue.",
+    "kind": "read",
+    "expectedTool": "compare_designs",
+    "expectedArgs": { "question": "total_revenue" },
+    "widget": null
+  },
+  {
+    "id": 20,
+    "prompt": "What does our policy say about returns?",
+    "kind": "read",
+    "expectedTool": "search_sales_policy",
+    "expectedArgs": {},
+    "widget": null
+  }
+]

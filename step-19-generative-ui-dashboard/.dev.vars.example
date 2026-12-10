@@ -1,0 +1,6 @@
+BETTER_AUTH_URL=http://localhost:8787
+BETTER_AUTH_SECRET=replace-with-a-random-local-secret
+CONFIRMATION_SECRET=replace-with-a-different-random-local-secret-at-least-32-bytes
+# Use the Step 19 branch connector role here.
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_SALES_DB=postgresql://stockroom_step17_connector:password@localhost:5432/stockroom
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_ENTERPRISE_SALES_DB=postgresql://stockroom_step17_connector:password@localhost:5432/stockroom_enterprise
