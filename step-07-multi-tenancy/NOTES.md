@@ -1,5 +1,7 @@
 [Live Step 07 MCP endpoint](https://learn-mcp-step-07.humemaisrarali.workers.dev/mcp)
 
+On 10 December 2026, the [Claude redeploy test](https://claude.ai/chat/db6c86e4-530b-45b6-ba59-6369c58d70e9) signed in to the redeployed endpoint. `list_orders` returned an empty list and a null cursor for the selected Personal company. See `claude-redeploy.jpg`.
+
 On 8 December 2026, Step 07 moved to a Cloudflare Free account with new dedicated D1 and KV bindings and separate Hyperdrive configurations for the existing shared and enterprise Neon branches. OAuth passed and a signed-in `list_orders` call returned the fixture order from a new shared-tier test company. The same order ID was refused when requested from a second test company. The dedicated Neon connector passed a direct read-only connection check. The saved client captures are from the original deployment. Reconnect clients and recreate any test-company memberships required for the dedicated-tenant demo.
 
 The [ChatGPT redeploy test](https://chatgpt.com/c/6b183473-b13c-83ee-a2d9-8b268c4bad10) connected a separate fresh shared-tier test company and successfully returned an empty order list and a null cursor. See `chatgpt-redeploy.jpg`.

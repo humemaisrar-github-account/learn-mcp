@@ -1,5 +1,7 @@
 Live MCP URL: https://learn-mcp-step-08.humemaisrarali.workers.dev/mcp
 
+On 10 December 2026, the [Claude redeploy test](https://claude.ai/chat/7715105e-6704-416d-b586-edc2c5b14a47) signed in to the redeployed endpoint. Searching for a refund or returns policy returned no passages and `abstained: true`. See `claude-redeploy.jpg`.
+
 On 8 December 2026, Step 08 moved to a Cloudflare Free account with new dedicated D1 and KV bindings and separate Hyperdrive configurations for its existing shared and enterprise Neon branches. On the new URL, OAuth passed, `list_orders` returned a seeded synthetic order, and `search_sales_policy` cited the synthetic discount rule at line 1. An empty test tenant returned an abstention. The saved Claude and ChatGPT captures are from the original deployment.
 
 On 9 December 2026, the [ChatGPT redeploy test](https://chatgpt.com/c/6b187c8d-5e90-83ec-8334-aa6577ddff6e) connected to the new URL via OAuth. In a fresh synthetic company with no policy document, `search_sales_policy` returned an empty passages array and `abstained: true`. See `chatgpt-redeploy.jpg`.

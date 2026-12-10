@@ -1,5 +1,7 @@
 [Live Step 06 MCP endpoint](https://learn-mcp-step-06.humemaisrarali.workers.dev/mcp)
 
+On 10 December 2026, the [Claude redeploy test](https://claude.ai/chat/fa52b646-7d3f-45e9-bbf3-acb996eb4ec4) signed in to the redeployed endpoint. `get_sales_summary` grouped by month and returned zero groups with `truncated: false` for the selected company. See `claude-redeploy.jpg`.
+
 On 8 December 2026, Step 06 moved to a Cloudflare Free account with capacity for a dedicated Hyperdrive config. The Worker has a new D1 auth database and uses the existing Step 06 Neon branch. OAuth company selection and consent passed, and a signed-in `list_orders` call returned the fixture order from a new synthetic test company. The saved client captures are from the original deployment. Reconnect clients to the new URL and use a test account on the new auth database.
 
 The [ChatGPT redeploy test](https://chatgpt.com/c/6b1833d8-ba94-83ee-be3d-d21b65442729) signed in to a separate fresh synthetic company and called `list_orders` with limit 1. It correctly returned zero orders and a null cursor. See `chatgpt-redeploy.jpg`.
