@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { registerKpiTools } from "../src/kpis.ts";
 import { registerOrderTools } from "../src/orders.ts";
 import { registerSalesTools } from "../src/sales.ts";
 
@@ -24,6 +25,7 @@ function toolsFor(company: string) {
     },
   } as unknown as McpServer;
   registerSalesTools(registry, company, connector);
+  registerKpiTools(registry, company, connector);
   registerOrderTools(registry, { orgId: company, userId: `user-${company}` }, connector);
   return async (name: string, input: unknown = {}) => {
     const handler = tools.get(name);
@@ -34,6 +36,18 @@ function toolsFor(company: string) {
 
 const demo = toolsFor("stockroom-demo");
 const empty = toolsFor(`matrix-${randomUUID()}`);
+for (const period of ["latest_month", "latest_quarter", "latest_year"]) {
+  const present = await demo("get_sales_kpis", { period });
+  const absent = await empty("get_sales_kpis", { period });
+  assert.equal(present.isError, undefined, period);
+  assert.equal(absent.isError, undefined, period);
+  assert.ok(Array.isArray(present.structuredContent?.cards));
+  assert.equal(present.structuredContent.cards.length, 6, period);
+  assert.deepEqual(absent.structuredContent, {
+    period: { label: "No sales data", start: null, end: null, previous_label: "no earlier period" },
+    cards: [],
+  });
+}
 for (const [name, input, field] of [
   ["list_orders", { limit: 1 }, "orders"],
   ["get_sales_summary", { group_by: "month" }, "groups"],

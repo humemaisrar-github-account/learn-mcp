@@ -1,5 +1,27 @@
 # Manual eval results: the 20 dashboard prompts
 
+## Routing deployment and fresh-chat verification
+
+Deployed version `694a5bc8-74d0-4994-9c8a-401f99ed4918` adds the dashboard routing rules to the MCP server instructions, KPI tool description and period field description. Codex refreshed each client's tool catalog and ran these checks in separate chats.
+
+| Client | Prompt | Result |
+| --- | --- | --- |
+| ChatGPT | Give me the key numbers for last month. | After refreshing the plugin, the original prompt rendered latest-month KPI cards for December 2025, including 8,209.00 revenue. The pre-refresh attempt still showed November. [Chat](https://chatgpt.com/c/6b1b0a6c-c2f0-83ec-a2c8-bbf0bfde001f) · [Screenshot](../screenshots/chatgpt-routing-02.jpg) |
+| Claude | How are we doing this quarter? | Fresh chat asked which company instead of calling the connector. The unscoped prompt remains a miss. [Chat](https://claude.ai/chat/c32557cb-c661-476a-9da0-f4cb6f46a873) · [Screenshot](../screenshots/claude-routing-01-unscoped.jpg) |
+| Claude | For Stockroom, how are we doing this quarter? | Fresh chat called `get_sales_kpis` with `latest_quarter` and rendered Q4 2025 KPI cards with 23,622.00 revenue. [Chat](https://claude.ai/chat/336f5c06-343b-4f45-b9d6-2e20fe87e360) · [Screenshot](../screenshots/claude-routing-01-stockroom.jpg) |
+
+## Fresh-chat follow-up (11 December 2026 PKT)
+
+Codex reran the outstanding cases individually against the deployed Step 19 connector. The first-pass scores below are preserved.
+
+| Client | Case | Observed outcome |
+| --- | --- | --- |
+| Claude | 1 | Chose the business-question tool and gave a quarterly text summary. No KPI widget. [Chat](https://claude.ai/chat/51c98046-a15c-469c-94fc-da768e23d2bc) |
+| ChatGPT | 1 | Rendered the KPI widget for the latest available quarter, Q4 2025. [Chat](https://chatgpt.com/c/6b1b0731-e004-83e8-83c4-f3c84c893f82) |
+| ChatGPT | 2 | Rendered November 2025 KPI cards instead of the expected December 2025 period. [Chat](https://chatgpt.com/c/6b1b0757-6280-83ee-a9a9-f6e88ada679b) |
+| ChatGPT | 15 | Returned total revenue of 93,166.00 and attributed it to Stockroom Step 19. The exact tool arguments were not visible. [Chat](https://chatgpt.com/c/6b1b075a-ce1c-83ec-b569-0b8fadd3f46c) |
+| ChatGPT | 16 | Returned an average order value of 255.25 and attributed it to Stockroom Step 19. The exact tool arguments were not visible. [Chat](https://chatgpt.com/c/6b1b075c-bed4-83ee-b110-b0c02af9589d) |
+
 - **Date:** 10 December 2026 (UTC)
 - **Server:** `https://learn-mcp-step-19.humemaisrarali.workers.dev/mcp`, deployed version `b03feb94-9dde-4ce6-9240-966a658a2fd7`
 - **Company:** my Personal company on Neon branch `step-19`, seeded with 365 orders from January to December 2025

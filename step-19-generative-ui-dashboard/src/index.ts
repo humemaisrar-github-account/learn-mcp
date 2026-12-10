@@ -72,7 +72,13 @@ const handleMcp = createMcpHandler(() => {
         },
       },
       requestState: { verify: confirmation.verify },
-      instructions: "This server holds the sales data of the company the user is signed in to, and of no other company. A long report is a standard MCP task: follow it with tasks/get, answer its question with tasks/update, and stop it with tasks/cancel. start_sales_report and get_report_status remain the fallback for chat apps without Tasks support. Business events are offered through the Events extension: events/list names them, events/poll reads them, and events/subscribe registers a webhook; list_recent_events is the fallback for chat apps without Events.",
+      instructions: [
+        "This server holds the sales data of the company the user is signed in to, and of no other company.",
+        "For a business health check or period overview, call get_sales_kpis and show its cards. 'How are we doing this quarter?' maps to latest_quarter. 'Give me the key numbers for last month' maps to latest_month, the newest month with data. Use previous_month only when asked for the month before the newest data month. State the actual period dates when they differ from the calendar.",
+        "For a single named metric, use answer_business_question. For requested charts or breakdowns by month, product or customer, use get_sales_summary.",
+        "A long report is a standard MCP task: follow it with tasks/get, answer its question with tasks/update, and stop it with tasks/cancel. start_sales_report and get_report_status remain the fallback for chat apps without Tasks support.",
+        "Business events are offered through the Events extension: events/list names them, events/poll reads them, and events/subscribe registers a webhook; list_recent_events is the fallback for chat apps without Events.",
+      ].join(" "),
     },
   );
   // Every tool without readOnlyHint: true is a write and shares the user's exact limit.

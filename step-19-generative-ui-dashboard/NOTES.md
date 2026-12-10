@@ -4,6 +4,8 @@ Step 19 turns the sales server into an intent-driven dashboard: the KPI tool and
 
 ## Environments and release
 
+- **Routing follow-up:** Worker version `694a5bc8-74d0-4994-9c8a-401f99ed4918` is live. TypeScript and all 97 Workers tests passed. With refreshed tools, ChatGPT rendered December 2025 for the original last-month prompt. Claude rendered Q4 2025 KPI cards when the prompt named Stockroom. The bare quarter prompt still asked which company. See `evals/RESULTS.md` for the chats and screenshots.
+
 - **Worker:** `learn-mcp-step-19`, deployed with `npx wrangler deploy`. The final version is `b03feb94-9dde-4ce6-9240-966a658a2fd7`, after the SQL fix and the tool-description change below.
 - **Own resources:** D1 sign-in database, KV namespace, Hyperdrive config (query caching off), queue with its dead-letter queue, Workflow `learn-mcp-step-19-sales-report`, Durable Objects, and Neon branch `step-19` copied from the step 18 branch. Nothing is shared with an earlier step.
 - **Capacity on the Free plan:** Hyperdrive 7 of 10, Neon branches 10 of 10, D1 databases 6 of 10, queues 10 of 10. The next step needs cleanups or an upgrade; the note is in `docs/costs-and-cleanup.md`.
@@ -15,6 +17,9 @@ Step 19 turns the sales server into an intent-driven dashboard: the KPI tool and
 The KPI query in `src/kpis.ts` used a CTE named `window`, which Postgres reserves, so `get_sales_kpis` failed. I renamed it `period_window`, deployed, and confirmed the KPI cards rendered. In the same deploy I narrowed `answer_business_question` and strengthened `get_sales_kpis` after the first eval pass showed the plain-answer tool stealing whole-period questions.
 
 ## Cross-client test
+
+- On 11 December 2026 PKT, Codex reran the outstanding prompts in fresh chats. ChatGPT rendered Q4 KPI cards on the quarterly retry. Claude still chose a text answer, and the ChatGPT month retry displayed November instead of the expected December. The two scalar answers matched the seeded data; the visible trace did not confirm their exact tool arguments. Chat links and outcomes are in `evals/RESULTS.md`.
+- `npm run test:sales-isolation` passed against the Step 19 Neon connector with the restricted database role. For month, quarter and year, the seeded company received six KPI cards, and a separate empty tenant received no cards, dates or comparison period.
 
 The plan is the 20 prompts in `evals/prompts.json`, run as separate messages in both clients against the same deployed server and the same company. Summary; the detail is in `evals/RESULTS.md`:
 

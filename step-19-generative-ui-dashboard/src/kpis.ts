@@ -192,8 +192,12 @@ export function registerKpiTools(server: McpServer, orgId: string, connectionStr
 
   server.registerTool("get_sales_kpis", {
     description:
-      "Show KPI cards for one period: revenue, orders, average order value, units sold, top product and top customer, each revenue figure with its change from the period before. The periods follow the newest order in the data. Use whenever the user asks how the business is doing, for a quarter, year or month at a glance, or for the key numbers; this is the default screen for any question about a whole period.",
-    inputSchema: z.object({ period: z.enum(kpiPeriods) }).strict(),
+      "Show KPI cards for a sales health check or period overview, including revenue, orders, average order value, units, top product and top customer. For 'How are we doing this quarter?', use this tool with latest_quarter. For 'Give me the key numbers for last month', use latest_month. Relative periods anchor to the latest data, and the widget shows the actual dates.",
+    inputSchema: z.object({
+      period: z.enum(kpiPeriods).describe(
+        "For 'last month' or the most recent month, use latest_month (the newest month with an order). Use previous_month only for the month before that newest data month. For 'this quarter', use latest_quarter.",
+      ),
+    }).strict(),
     outputSchema: resultSchema,
     annotations: readOnly,
     _meta: { ui: { resourceUri: widgets.kpis } },
