@@ -1,5 +1,7 @@
 https://learn-mcp-step-18.humemaisrarali.workers.dev/mcp
 
+On 10 December 2026, the [Claude staging smoke test](https://claude.ai/chat/9502020f-5b6c-45ae-81b9-c38e200fb20d) completed OAuth and ran `list_orders` with limit 2 against staging. The Recent orders widget rendered with an empty list and a null cursor. This exercised sign-in, the tool call and the widget. See `claude-staging-smoke.jpg`.
+
 ## Environments and release
 
 - **Production:** Worker `learn-mcp-step-18` at the URL above, with its own D1, KV namespace, Hyperdrive configs, queue, Workflow (`learn-mcp-step-18-sales-report`), Durable Objects and the Neon production branch.
