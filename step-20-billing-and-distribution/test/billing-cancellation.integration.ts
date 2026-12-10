@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { handleImportMessage } from "../src/imports.ts";
 import { loadCompanyPlan } from "../src/billing-db.ts";
 import { planChangedAway } from "../src/billing-plans.ts";
+import { publishReport } from "../src/reports.ts";
 import { forTenant } from "../src/tenant.ts";
 
 const owner = process.env.STEP20_SHARED_OWNER_URL ?? "";
@@ -100,6 +101,28 @@ async function importState(orgId: string, importId: string) {
   assert.deepEqual(state.rows, [{ status: "done", count: 2 }]);
   assert.equal(state.orders, 2);
   console.log("ok - an unchanged Pro company's queued import still completes");
+}
+
+// A valid approval cannot publish a report after its plan was canceled.
+{
+  const company = await seedCompany("pro", "active");
+  const runId = randomUUID();
+  await forTenant(owner, company.orgId, async (client, tenant) => {
+    await client.query(
+      `INSERT INTO sales.reports
+         (org_id, report_id, run_id, created_by, report_year, from_month, month_count, status)
+       VALUES ($1, $2, $3, $4, 2026, '2026-12-01', 1, 'awaiting_approval')`,
+      [tenant, randomUUID(), runId, company.userId],
+    );
+    await client.query("UPDATE sales.company_plans SET plan_id = 'free', status = 'canceled' WHERE org_id = $1", [tenant]);
+  });
+  const outcome = await publishReport(authDb("admin"), connector, {
+    orgId: company.orgId, userId: company.userId, runId, databaseBinding: "SALES_DB", billingPlanId: "pro",
+  }, company.userId);
+  assert.equal(outcome.applied, "refused");
+  assert.equal(outcome.published, false);
+  assert.match(outcome.reason ?? "", /canceled/);
+  console.log("ok - a canceled company cannot publish a report after approval");
 }
 
 console.log("\nbilling cancellation tests passed.");

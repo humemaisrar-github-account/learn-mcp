@@ -3,6 +3,8 @@ import { z } from "zod";
 import { confirmAction, writeChallenge, type createConfirmationCodec } from "./security.ts";
 import { forTenant, resolveTenantContext, type TenantContext } from "./tenant.ts";
 import { chargeReport, type BillingService } from "./billing.ts";
+import { loadCompanyPlan } from "./billing-db.ts";
+import { planChangedAway } from "./billing-plans.ts";
 import { runSpan } from "./observability.ts";
 import { monthsBetween, type ReportSummary } from "./report-summary.ts";
 import { widgets } from "./widget-uris.ts";
@@ -249,7 +251,7 @@ export type PublishOutcome = {
 export async function publishReport(
   database: D1Database,
   connectionString: string,
-  params: Pick<ReportParams, "orgId" | "userId" | "runId" | "databaseBinding">,
+  params: Pick<ReportParams, "orgId" | "userId" | "runId" | "databaseBinding" | "billingPlanId">,
   approvedBy: string,
   apply: typeof applyPublish = applyPublish,
 ): Promise<PublishOutcome> {
@@ -257,6 +259,13 @@ export async function publishReport(
   if (!decision.ok) {
     const applied = await apply(connectionString, params.orgId, params.runId, { refusal: decision.reason });
     return { applied, published: false, reason: decision.reason };
+  }
+  if (params.billingPlanId) {
+    const stopped = planChangedAway(params.billingPlanId, await loadCompanyPlan(connectionString, params.orgId));
+    if (stopped) {
+      const applied = await apply(connectionString, params.orgId, params.runId, { refusal: stopped });
+      return { applied, published: false, reason: stopped };
+    }
   }
   const applied = await apply(connectionString, params.orgId, params.runId, { approverId: decision.approverId });
   return { applied, published: applied === "published", reason: null };

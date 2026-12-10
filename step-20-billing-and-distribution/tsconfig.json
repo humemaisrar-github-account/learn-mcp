@@ -14,7 +14,6 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": [
-      "./worker-configuration.d.ts",
       "node",
       "@cloudflare/vitest-plugin/types"
     ],
@@ -24,6 +23,7 @@
     "src",
     "test",
     "scripts",
-    "widgets"
+    "widgets",
+    ".cloudflare/types"
   ]
 }

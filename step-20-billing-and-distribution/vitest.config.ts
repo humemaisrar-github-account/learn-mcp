@@ -9,9 +9,8 @@ process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_ENTERPRISE_SALES_DB =
 
 export default defineConfig(async () => ({
   plugins: [cloudflareTest({
-    remoteBindings: false, wrangler: { configPath: "./wrangler.jsonc" },
-    // The pinned local workerd supports compatibility dates through December 4.
-    miniflare: { compatibilityDate: "2026-12-04", bindings: {
+    remoteBindings: false, config: true,
+    miniflare: { bindings: {
       RETRIEVAL_TEST_EMBEDDER: "1",
       TEST_AUTH_MIGRATIONS: await readD1Migrations("./migrations"),
       BETTER_AUTH_URL: "http://localhost",

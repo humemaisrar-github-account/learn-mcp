@@ -16,8 +16,8 @@ if (!owner || !connector) throw new Error("Set the Step 20 owner and connector c
 
 const webhookSecret = "whsec_step20_attack_test";
 const run = randomUUID().slice(0, 8);
-const proPrice = `price_pro_${run}`;
-const teamPrice = `price_team_${run}`;
+const customerId = `cus_test_${run}`;
+const subscriptionId = `sub_test_${run}`;
 
 const options = {
   auth: {} as BillingHttpOptions["auth"],
@@ -49,14 +49,14 @@ async function deliver(event: Record<string, unknown>, optionsOverride: Partial<
 function checkoutEvent(id: string, created: number, sessionId: string, metadata: Record<string, unknown>) {
   return {
     id, type: "checkout.session.completed", created,
-    data: { object: { id: sessionId, customer: "cus_attack", subscription: "sub_attack", metadata } },
+    data: { object: { id: sessionId, customer: customerId, subscription: subscriptionId, metadata } },
   };
 }
 
 function subscriptionEvent(id: string, created: number, type: string, price: string, status = "active") {
   return {
     id, type, created,
-    data: { object: { id: "sub_attack", customer: "cus_attack", status, items: { data: [{ price: { id: price } }] } } },
+    data: { object: { id: subscriptionId, customer: customerId, status, items: { data: [{ price: { id: price } }] } } },
   };
 }
 
@@ -72,8 +72,10 @@ const userId = `user-${randomUUID()}`;
 
 await loadCompanyPlan(connector, orgA);
 await loadCompanyPlan(connector, orgB);
-await ownerQuery("UPDATE sales.plans SET stripe_price_id = $1 WHERE plan_id = 'pro'", [proPrice]);
-await ownerQuery("UPDATE sales.plans SET stripe_price_id = $1 WHERE plan_id = 'team'", [teamPrice]);
+const catalog = await ownerQuery("SELECT plan_id, stripe_price_id FROM sales.plans WHERE plan_id IN ('pro', 'team')");
+const proPrice = catalog.rows.find((row) => row.plan_id === "pro")?.stripe_price_id;
+const teamPrice = catalog.rows.find((row) => row.plan_id === "team")?.stripe_price_id;
+assert.ok(proPrice && teamPrice && proPrice !== teamPrice, "Configure the Step 20 Stripe test prices before running billing integration tests.");
 await recordCheckoutSession(connector, orgA, { sessionId: sessionA, planId: "pro", createdBy: userId });
 
 // 1. A body changed after signing is refused outright.
@@ -82,7 +84,7 @@ await recordCheckoutSession(connector, orgA, { sessionId: sessionA, planId: "pro
   const request = new Request("https://learn-mcp-step-20.example/stripe/webhook", {
     method: "POST",
     headers: { "stripe-signature": signature(raw) },
-    body: raw.replace("cus_attack", "cus_tampered"),
+    body: raw.replace(customerId, "cus_tampered"),
   });
   const response = await handleBillingRequest(request, options);
   assert.equal(response?.status, 400);
@@ -101,7 +103,7 @@ await recordCheckoutSession(connector, orgA, { sessionId: sessionA, planId: "pro
   const planB = await loadCompanyPlan(connector, orgB);
   assert.equal(planA.plan.id, "pro", "company A gets the plan its session recorded");
   assert.equal(planA.status, "active");
-  assert.equal(planA.stripeSubscriptionId, "sub_attack");
+  assert.equal(planA.stripeSubscriptionId, subscriptionId);
   assert.equal(planB.plan.id, "free", "company B is untouched by metadata naming it");
   console.log("ok - a session for company A cannot change company B through metadata");
 }
@@ -150,5 +152,4 @@ await recordCheckoutSession(connector, orgA, { sessionId: sessionA, planId: "pro
   console.log("ok - a canceled subscription returns the company to the free plan");
 }
 
-await ownerQuery("UPDATE sales.plans SET stripe_price_id = NULL WHERE plan_id IN ('pro', 'team')");
 console.log(`\nbilling webhook attack tests passed for ${orgA} and ${orgB}.`);

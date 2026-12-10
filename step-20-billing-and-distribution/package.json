@@ -4,7 +4,7 @@
   "description": "Stockroom sales tools with plans, Stripe test-mode billing, per-company usage limits, and directory-submission materials.",
   "private": true,
   "scripts": {
-    "dev": "node --env-file-if-exists=.dev.vars node_modules/wrangler/bin/wrangler.js dev",
+    "dev": "cf dev",
     "test": "vitest run",
     "test:oauth": "node test/oauth-flow.integration.ts",
     "test:rls": "node --env-file-if-exists=.dev.vars --env-file-if-exists=.env.migrations test/rls-matrix.integration.ts",
@@ -27,10 +27,9 @@
     "embed": "node --env-file-if-exists=.env.retrieval scripts/embed.ts",
     "eval:retrieval": "node --env-file-if-exists=.env.retrieval scripts/eval-retrieval.ts",
     "evals": "node --env-file-if-exists=.dev.vars scripts/evals.ts",
-    "typecheck": "wrangler types && tsc",
-    "deploy": "wrangler deploy",
-    "deploy:staging": "wrangler deploy --env staging",
-    "deploy:production": "wrangler deploy",
+    "typecheck": "cf workers types && tsc",
+    "deploy": "cf deploy",
+    "deploy:production": "cf deploy",
     "build:widgets": "node scripts/build-widgets.ts",
     "predev": "npm run build:widgets",
     "pretypecheck": "npm run build:widgets",
@@ -53,14 +52,16 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "1.10.3",
+    "@cloudflare/vite-plugin": "2.0.3",
+    "@cloudflare/vitest-plugin": "1.11.3",
     "@types/node": "24.19.4",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "cf": "1.0.0",
     "esbuild": "0.28.2",
     "typescript": "7.0.2",
-    "vitest": "4.1.12",
-    "wrangler": "4.171.0"
+    "vite": "8.4.2",
+    "vitest": "4.1.12"
   }
 }

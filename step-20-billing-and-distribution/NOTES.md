@@ -20,7 +20,7 @@ Step 20 puts Stockroom on plans: Starter is free (100 tool calls and 12 report u
 
 | File | What it shows |
 | --- | --- |
-| `claude.png` | Claude: Starter report-unit limit reached (12 of 12), with the reset date and the sealed upgrade link |
+| `claude.png` | Claude: Starter report-unit limit reached (12 of 12) with the reset date. The personal checkout URL is cropped. |
 | `claude-2.png` | Claude: `get_my_plan` widget after the test-mode upgrade — Pro $29, active, 4 of 2000 calls, 12 of 240 units |
 | `chatgpt.png` | ChatGPT: the same plan widget after the upgrade |
 | `chatgpt-2.png` | ChatGPT: the same chat's `get_my_plan` usage table under Pro — 4 of 2,000 calls, 12 of 240 units |
@@ -29,6 +29,11 @@ Step 20 puts Stockroom on plans: Starter is free (100 tool calls and 12 report u
 | `stripe-payment.png` | Stripe test-mode Checkout return page: "Payment received" |
 
 ## Checks I ran
+
+- Follow-up audit: `test:billing` passed with unique synthetic customer and subscription IDs. It reads the existing test price catalog without changing it. `test:billing-cancellation` passed for canceled and active imports and for a report whose plan was canceled before publishing after approval.
+- The source now uses Cloudflare CLI 1.0 and the Vite bundler. `cf workers types`, TypeScript, the architecture check and `cf build` passed locally. The live Worker version described above is the prior deployment.
+- The public Claude limit capture is cropped below the limit message to remove the personal checkout state and company identifier. The separate Pro widget capture is retained.
+- The deployed binding names `SALES_DB` and `ENTERPRISE_SALES_DB` still point to one Step 20 Hyperdrive configuration. The Cloudflare account has ten configurations. A separate Step 20 enterprise database and binding still need to be provisioned.
 
 ```text
 npm run typecheck                  clean
