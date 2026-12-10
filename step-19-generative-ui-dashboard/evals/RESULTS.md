@@ -2,6 +2,8 @@
 
 ## Routing deployment and fresh-chat verification
 
+**Claude exact-prompt follow-up.** In a fresh chat inside the dedicated [Stockroom Step 19 Dashboard project](https://claude.ai/project/01a261a6-0012-7226-8f58-81b3443fd2a5), the unchanged prompt “How are we doing this quarter?” called `get_sales_kpis` with `latest_quarter` and rendered Q4 2025 KPI cards with 23,622.00 revenue. The project instructions resolve “we” and “our” to the signed-in Stockroom company. A fresh general chat without that context still asked which company. [Exact-prompt chat](https://claude.ai/chat/794008c2-41a2-462f-afa3-596dc6e8bd14) · [Screenshot](../screenshots/claude-routing-01-project.jpg)
+
 Deployed version `694a5bc8-74d0-4994-9c8a-401f99ed4918` adds the dashboard routing rules to the MCP server instructions, KPI tool description and period field description. Codex refreshed each client's tool catalog and ran these checks in separate chats.
 
 | Client | Prompt | Result |

@@ -18,6 +18,8 @@ The KPI query in `src/kpis.ts` used a CTE named `window`, which Postgres reserve
 
 ## Cross-client test
 
+- A fresh Claude chat in the Stockroom Step 19 Dashboard project passed the unchanged prompt “How are we doing this quarter?” using `get_sales_kpis` and the Q4 2025 KPI cards. The project supplies the company context for “we.” See `evals/RESULTS.md` for the exact chat and screenshot.
+
 - On 11 December 2026 PKT, Codex reran the outstanding prompts in fresh chats. ChatGPT rendered Q4 KPI cards on the quarterly retry. Claude still chose a text answer, and the ChatGPT month retry displayed November instead of the expected December. The two scalar answers matched the seeded data; the visible trace did not confirm their exact tool arguments. Chat links and outcomes are in `evals/RESULTS.md`.
 - `npm run test:sales-isolation` passed against the Step 19 Neon connector with the restricted database role. For month, quarter and year, the seeded company received six KPI cards, and a separate empty tenant received no cards, dates or comparison period.
 
