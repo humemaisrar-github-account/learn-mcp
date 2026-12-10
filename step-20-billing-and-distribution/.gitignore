@@ -1,0 +1,6 @@
+/worker-configuration.d.ts
+/.env.migrations
+/.env.retrieval
+!.env.retrieval.example
+/src/widget-html.generated.ts
+/.env.stripe
