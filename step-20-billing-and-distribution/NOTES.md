@@ -4,8 +4,8 @@ Step 20 puts Stockroom on plans: Starter is free (100 tool calls and 12 report u
 
 ## Environments and release
 
-- **Worker:** `learn-mcp-step-20`, deployed with `npx wrangler deploy`. The code went up as version `38cc20bf-49b9-4a17-a5cf-633bbab4fc7e`; the final live version is `d7540674-284c-4634-b3c8-9de3bb737da5` after the Stripe secrets were set from my own terminal.
-- **Own resources:** D1 database `learn-mcp-step-20-auth`, KV namespace `COMPANY_CACHE`, one Hyperdrive config (query caching off) for the `step-20` Neon branch, Workflow `learn-mcp-step-20-sales-report`, Durable Objects `UserState`, `CompanyEventState` and `BillingState` (usage lives in `org:<orgId>:billing`), the `order-imports` and `events` queues with their dead-letter queues, and the minute cron. Nothing is shared with an earlier step.
+- **Worker:** `learn-mcp-step-20`, deployed with Cloudflare CLI 1.0 and Vite. Live version `3228fd2b-dbd7-41b0-ad99-01dbb7a3e290` contains the report cancellation fix and dedicated enterprise binding.
+- **Own resources:** D1 database `learn-mcp-step-20-auth`, KV namespace `COMPANY_CACHE`, separate cache-disabled Hyperdrive configs for Neon branches `step-20` and `step-20-enterprise`, Workflow `learn-mcp-step-20-sales-report`, Durable Objects `UserState`, `CompanyEventState` and `BillingState` (usage lives in `org:<orgId>:billing`), the `order-imports` and `events` queues with their dead-letter queues, and the minute cron. The dedicated branch was forked from the latest available branch in the enterprise Neon project, `step-13`, because the later project was at its Free branch limit. The remaining migrations were applied to the dedicated branch.
 - **Secrets:** the Stripe secret key and webhook signing secret live in the deployed secret store (set in my own terminal) and in the git-ignored `.dev.vars`. `.dev.vars.example` holds placeholders only; no secret, token or connection string is committed.
 - **Listing mode:** `standard` on the deployed Worker, so limit messages may carry a personal sealed upgrade link. The `chatgpt-directory` setting that drops every promotion and checkout link for a listed plugin is documented in `DISTRIBUTION.md`; this test used the custom MCP server, not a directory listing.
 
@@ -31,9 +31,10 @@ Step 20 puts Stockroom on plans: Starter is free (100 tool calls and 12 report u
 ## Checks I ran
 
 - Follow-up audit: `test:billing` passed with unique synthetic customer and subscription IDs. It reads the existing test price catalog without changing it. `test:billing-cancellation` passed for canceled and active imports and for a report whose plan was canceled before publishing after approval.
-- The source now uses Cloudflare CLI 1.0 and the Vite bundler. `cf workers types`, TypeScript, the architecture check and `cf build` passed locally. The live Worker version described above is the prior deployment.
+- The source uses Cloudflare CLI 1.0 and the Vite bundler. `cf workers types`, TypeScript, the architecture check and `cf build` passed locally.
 - The public Claude limit capture is cropped below the limit message to remove the personal checkout state and company identifier. The separate Pro widget capture is retained.
-- The deployed binding names `SALES_DB` and `ENTERPRISE_SALES_DB` still point to one Step 20 Hyperdrive configuration. The Cloudflare account has ten configurations. A separate Step 20 enterprise database and binding still need to be provisioned.
+- `npm run test:tenant-databases` verified physical routing, settings permissions and RLS across the two Step 20 databases. The deployment output confirmed both distinct Hyperdrive bindings. The live signed-in [ChatGPT smoke test](https://chatgpt.com/c/6b1b2a44-56bc-83ec-8317-e049751606f1) called `get_my_plan` and rendered the Starter plan with 12 of 12 report units used. See `chatgpt-enterprise-deploy-smoke.jpg`. This was a billing read against the signed-in company. It did not repeat the prior Stripe Checkout transaction.
+- The live Worker returned 401 without a token, 200 for OAuth protected-resource discovery and 400 for an unsigned Stripe webhook. The saved hackathon form response was verified with Step 20 and the live URL at the top of these notes.
 
 ```text
 npm run typecheck                  clean

@@ -78,7 +78,7 @@ export default defineConfig({
 				id: "6f8d16a1fe6e421193c10436783d6b3c",
 			}),
 			ENTERPRISE_SALES_DB: bindings.hyperdrive({
-				id: "6f8d16a1fe6e421193c10436783d6b3c",
+				id: "2025756937d94b9ab56fe1ba1377801a",
 			}),
 			COMPANY_CACHE: bindings.kv({
 				id: "8016a3d7edcb451890c8c1cd47930cf8",
