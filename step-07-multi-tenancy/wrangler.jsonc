@@ -3,29 +3,29 @@
 	"main": "src/index.ts",
 	"compatibility_date": "2026-12-05",
 	"vars": {
-		"BETTER_AUTH_URL": "https://learn-mcp-step-07.humemaisrarali.workers.dev"
+		"BETTER_AUTH_URL": "https://learn-mcp-step-07.tikhumitok.workers.dev"
 	},
 	"d1_databases": [
 		{
 			"binding": "AUTH_DB",
 			"database_name": "learn-mcp-step-07-auth",
-			"database_id": "8a4d149c-434e-4960-87e0-be607eeda51d"
+			"database_id": "bb74f2a4-7001-4dce-b52d-1022b98aad26"
 		}
 	],
 	"kv_namespaces": [
 		{
 			"binding": "COMPANY_CACHE",
-			"id": "b83da2d496ce4c18918915b70e77c90d"
+			"id": "fd2a8cc0883c498fada2c04e50f99b3f"
 		}
 	],
 	"hyperdrive": [
 		{
 			"binding": "SALES_DB",
-			"id": "8e6f8712338848029b00e15372fc5092"
+			"id": "a34ab7f0bee842d389174a3510eb4a1e"
 		},
 		{
 			"binding": "ENTERPRISE_SALES_DB",
-			"id": "412cae3456e94041a2222335e89e1758"
+			"id": "50ec2e7a26284ac08c0b6dfca4fa1801"
 		}
 	]
 }
