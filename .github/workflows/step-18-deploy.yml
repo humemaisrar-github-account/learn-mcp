@@ -72,6 +72,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: staging
+    outputs:
+      deployed: ${{ steps.credentials.outputs.ready }}
     defaults:
       run:
         working-directory: step-18-deploy-and-test
@@ -105,7 +107,10 @@ jobs:
 
   eval-staging:
     needs: deploy-staging
+    if: needs.deploy-staging.outputs.deployed == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      evaluated: ${{ steps.key.outputs.ready }}
     defaults:
       run:
         working-directory: step-18-deploy-and-test
@@ -122,9 +127,9 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
+          if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$EVALS_MCP_TOKEN" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::ANTHROPIC_API_KEY is not set: run the eval by hand in Claude before approving this release (the zero-cost path in OBSERVABILITY.md). The pass rate is still a release gate."
+            echo "::warning::Live eval credentials are incomplete. CI will not promote this release. For the zero-cost path, record a manual staging eval before following the manual release checklist."
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
@@ -132,10 +137,18 @@ jobs:
         run: npm run evals
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Save staging eval evidence
+        if: always() && steps.key.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: step-18-staging-evals
+          path: |
+            step-18-deploy-and-test/evals/results.md
+            step-18-deploy-and-test/evals/results.json
 
   deploy-production:
     needs: [deploy-staging, eval-staging]
-    if: always() && needs.deploy-staging.result == 'success' && (needs.eval-staging.result == 'success' || needs.eval-staging.result == 'skipped')
+    if: needs.eval-staging.result == 'success' && needs.eval-staging.outputs.evaluated == 'true'
     runs-on: ubuntu-latest
     environment: production
     defaults:

@@ -42,12 +42,12 @@ Staging deploys when the CI tests pass on `main`, or by hand:
 npm run deploy:staging
 ```
 
-Production waits for approval:
+Production CI requires a successful staging deployment and automated staging eval before approval:
 
 1. In GitHub, open the workflow run and approve the `production` environment. Configure that environment once (Settings → Environments → `production`) with yourself as a required reviewer.
 2. The workflow deploys with `npx wrangler deploy`, then checks the two OAuth discovery URLs are still `200`.
 
-By hand, the same release is:
+For the zero-cost path, record the manual staging eval and complete the release checklist above before deploying production by hand:
 
 ```bash
 npm run deploy          # production (the default environment)
@@ -60,8 +60,8 @@ CI needs these repository secrets (Settings → Secrets and variables → Action
 | `CLOUDFLARE_API_TOKEN` | Wrangler deploys; scope it to this account's Workers, D1, KV, Queues and Hyperdrive |
 | `CLOUDFLARE_ACCOUNT_ID` | The production Cloudflare account |
 | `CLOUDFLARE_STAGING_API_TOKEN` | Deploy token scoped to the staging Cloudflare account specified in `env.staging.account_id` |
-| `ANTHROPIC_API_KEY` | Optional: the staging eval gate. Without it the gate is a manual pass |
-| `EVALS_MCP_TOKEN` | Optional: a token for the eval client to call the authenticated staging server |
+| `ANTHROPIC_API_KEY` | Required for automated staging eval and CI promotion |
+| `EVALS_MCP_TOKEN` | Required for the eval client to call the authenticated staging server |
 
 A token in GitHub Actions is not a personal admin key. Create a scoped token for this repository, store it only as a secret, rotate it, and revoke it if the repo is ever public in a way you did not intend.
 
