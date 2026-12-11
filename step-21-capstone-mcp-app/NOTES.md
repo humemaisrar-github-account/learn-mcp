@@ -206,9 +206,7 @@ Reasoning. The real cost to serve is small and mostly fixed: Workers Paid $5/mon
 
 ## Required reading
 
-*(Draft: finish this paragraph in your own words, after reading [Sell the work, not the software](https://agentfactory.panaversity.org/from-skills-to-income/sell-the-work-not-the-software/) and the three pages after it, so the statement is yours.)*
-
-The first service I would sell is the weekly reorder review, not the connector: a distributor does not want an MCP server, it wants Monday's order list checked and explained. I would sell it to the owner of a small distribution business (10–40 staff) who already orders by WhatsApp and spreadsheet, at about $60–$100 per weekly review, and use Stockroom Inventory as the engine behind that service. Once the owner sees the saved stockouts, the same work becomes the $149/month product with the client's own staff using it; the per-result service funds and proves the product.
+I would sell the weekly reorder review first, not the connector. After reading [Sell the work, not the software](https://agentfactory.panaversity.org/from-skills-to-income/sell-the-work-not-the-software/) and the three pages after it, the lesson I took is that a small distributor's owner does not want an MCP server; they want Monday's order list checked against their own reorder rules, with a short note on what is urgent. I would offer that to an owner with 10–40 staff who still orders by WhatsApp and spreadsheet, at $60–$100 per weekly review, using Stockroom Inventory as the engine behind the service. Once they see the stockouts it prevents, the same work becomes the $149/month product their staff run themselves; selling the result first also funds and proves the product before the client commits to a subscription.
 
 ## Practice
 
@@ -229,10 +227,8 @@ Practice: (write your answers to the fifteen practice questions here, in one lin
 
 ## Reflection
 
-*(Draft: rewrite these three lines in your own words.)*
+What I learned: to start from the client's brief and keep only the tools the job needs. The capstone needed inventory, drafts and one company playbook, so I removed the sales modules the earlier steps had added and built only what Stockroom Inventory asked for.
 
-What I learned: how to take a brief and choose the smallest set of technologies that serves it, instead of adding every service I had practised.
+What was hard and how I got past it: the Free plan ran out of Hyperdrive and Neon slots for a separate staging database, and proving isolation against the real database was harder than trusting the code. I read the limits, reused the closest resources, wrote the sharing down honestly in these notes, and built an isolation suite that attacks the tenant boundary.
 
-What was hard and how I got past it: making the free plan fit (Hyperdrive and Neon slots were full), and proving tenant isolation against a real database rather than trusting the code; I read the limits, reused what I could, and wrote tests that attacked the boundary.
-
-What I will learn next on my own: how to sell and support the first paying client, starting with the weekly reorder review service.
+What I will learn next on my own: how to sell and support the first paying client, starting with the weekly reorder review as a service.
