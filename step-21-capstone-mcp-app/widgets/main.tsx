@@ -1,0 +1,170 @@
+import { App, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  KpiGrid,
+  Panel,
+  PoCard,
+  StockTable,
+  formatMoney,
+  kpiResult,
+  poDetail,
+  stockPage,
+  supplier,
+} from "./library.tsx";
+
+declare const WIDGET_KIND: "stock" | "reorder" | "purchase-order" | "kpis";
+const app = new App({ name: "Stockroom Inventory", version: "1.0.0" }, {});
+const root = createRoot(document.getElementById("root")!);
+const titles = {
+  stock: "Stock levels",
+  reorder: "New purchase order",
+  "purchase-order": "Purchase order",
+  kpis: "Stockroom key numbers",
+} as const;
+let toolData: unknown;
+let status = "Connecting to Stockroom…";
+let ready = false;
+
+type Line = { key: number; product_id: string; quantity: string };
+
+function ReorderForm() {
+  const [suppliers, setSuppliers] = useState<Array<{ supplier_id: number; name: string }>>([]);
+  const [supplierId, setSupplierId] = useState("");
+  const [products, setProducts] = useState<Array<{ product_id: number; name: string }>>([]);
+  const [lines, setLines] = useState<Line[]>([{ key: 0, product_id: "", quantity: "1" }]);
+  const [next, setNext] = useState(1);
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    if (!ready) return;
+    app.callServerTool({ name: "list_suppliers", arguments: { limit: 50 } })
+      .then((result) => {
+        const parsed = supplier.array().safeParse((result.structuredContent as { suppliers?: unknown })?.suppliers);
+        if (!parsed.success) return;
+        setSuppliers(parsed.data.map(({ supplier_id, name }) => ({ supplier_id, name })));
+      })
+      .catch(() => setMessage("Could not load suppliers. Ask in chat for the supplier list."));
+  }, []);
+
+  useEffect(() => {
+    if (!ready || !supplierId) { setProducts([]); return; }
+    app.callServerTool({ name: "search_products", arguments: { supplier_id: Number(supplierId), limit: 50 } })
+      .then((result) => {
+        const parsed = stockPage.safeParse(result.structuredContent);
+        if (!parsed.success) return;
+        setProducts(parsed.data.products.map(({ product_id, name }) => ({ product_id, name })));
+      })
+      .catch(() => setMessage("Could not load the supplier's products. Try again."));
+  }, [supplierId]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (inFlight.current || finished || !ready) return;
+    const chosen = lines
+      .filter((line) => line.product_id && Number(line.quantity) > 0)
+      .map((line) => ({ product_id: Number(line.product_id), quantity: Number(line.quantity) }));
+    if (!supplierId || !chosen.length) { setMessage("Pick a supplier and at least one product."); return; }
+    inFlight.current = true;
+    setSaving(true);
+    setMessage("Submitting the order…");
+    try {
+      const result = await app.callServerTool({
+        name: "create_purchase_order",
+        arguments: { supplier_id: Number(supplierId), lines: chosen },
+      });
+      if (result.isError) {
+        const detail = result.content?.find((item) => item.type === "text");
+        setMessage(detail?.type === "text" ? detail.text : "Stockroom could not create the order.");
+        return;
+      }
+      const parsed = poDetail.safeParse((result.structuredContent as { order?: unknown })?.order);
+      if (parsed.success) {
+        setMessage(`Order #${parsed.data.po_id} created for ${formatMoney.format(parsed.data.total_cents / 100)}. It waits for a manager to approve it.`);
+      } else {
+        setMessage("Order submitted. Check purchase orders in chat for its number.");
+      }
+      setFinished(true);
+    } catch {
+      setMessage("Could not confirm the result. Ask in chat to list purchase orders before trying again.");
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <div className="fields">
+        <label>Supplier
+          <select value={supplierId} onChange={(event) => setSupplierId(event.target.value)} required>
+            <option value="">Select a supplier</option>
+            {suppliers.map((item) => <option key={item.supplier_id} value={item.supplier_id}>{item.name}</option>)}
+          </select>
+        </label>
+      </div>
+      {lines.map((line, index) => (
+        <div className="fields" key={line.key}>
+          <label>Product
+            <select value={line.product_id} disabled={!supplierId || finished} required
+              onChange={(event) => { const copy = [...lines]; copy[index] = { ...line, product_id: event.target.value }; setLines(copy); }}>
+              <option value="">Select a product</option>
+              {products.map((product) => <option key={product.product_id} value={product.product_id}>{product.name}</option>)}
+            </select>
+          </label>
+          <label>Quantity
+            <input type="number" min="1" max="10000" value={line.quantity} disabled={finished} required
+              onChange={(event) => { const copy = [...lines]; copy[index] = { ...line, quantity: event.target.value }; setLines(copy); }} />
+          </label>
+          {lines.length > 1 && <button type="button" className="remove" onClick={() => setLines(lines.filter((item) => item.key !== line.key))}>Remove line</button>}
+        </div>
+      ))}
+      <div className="actions">
+        <button type="button" disabled={lines.length >= 25 || saving || finished}
+          onClick={() => { setLines([...lines, { key: next, product_id: "", quantity: "1" }]); setNext(next + 1); }}>Add line</button>
+        <button className="primary" type="submit" disabled={!ready || saving || finished}>Create purchase order</button>
+      </div>
+      <div className="status" role="status">{message || (!ready && status)}</div>
+    </form>
+  );
+}
+
+function render() {
+  const stock = stockPage.safeParse(toolData);
+  const kpis = kpiResult.safeParse(toolData);
+  const order = poDetail.safeParse(toolData);
+  const orderWrapped = poDetail.safeParse((toolData as { order?: unknown } | undefined)?.order);
+  root.render(<Panel title={titles[WIDGET_KIND]}>{
+    WIDGET_KIND === "reorder" ? <ReorderForm /> :
+      WIDGET_KIND === "kpis" && kpis.success ? <KpiGrid data={kpis.data} /> :
+      WIDGET_KIND === "purchase-order" && orderWrapped.success ? <PoCard data={orderWrapped.data} /> :
+      WIDGET_KIND === "purchase-order" && order.success ? <PoCard data={order.data} /> :
+      WIDGET_KIND === "stock" && stock.success ? <StockTable data={stock.data} /> :
+      <p role="status">{status}</p>
+  }</Panel>);
+}
+
+app.ontoolresult = (result) => {
+  toolData = result.structuredContent ?? result;
+  status = result.isError ? "Stockroom could not load this result. Try again in chat." : "No supported result was returned.";
+  render();
+};
+function applyContext(context: NonNullable<ReturnType<typeof app.getHostContext>>) {
+  if (context.theme) document.documentElement.style.colorScheme = context.theme;
+  if (context.styles?.variables) applyHostStyleVariables(context.styles.variables);
+}
+app.onhostcontextchanged = applyContext;
+render();
+app.connect().then(() => {
+  ready = true;
+  const context = app.getHostContext();
+  if (context) applyContext(context);
+  if (!toolData) status = WIDGET_KIND === "reorder" ? "" : "Waiting for the tool result…";
+  render();
+}).catch(() => {
+  status = "The chat host could not connect to Stockroom. Continue in chat.";
+  render();
+});

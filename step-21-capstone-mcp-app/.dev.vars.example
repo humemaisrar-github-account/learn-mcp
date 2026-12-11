@@ -1,0 +1,5 @@
+BETTER_AUTH_URL=http://localhost:8787
+BETTER_AUTH_SECRET=replace-with-a-random-local-secret
+CONFIRMATION_SECRET=replace-with-a-different-random-local-secret-at-least-32-bytes
+# The Step 21 connector role on your stockroom-inventory Neon project.
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_INVENTORY_DB=postgresql://stockroom_step21_connector:password@localhost:5432/stockroom_inventory

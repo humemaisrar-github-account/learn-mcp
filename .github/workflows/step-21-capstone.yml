@@ -1,0 +1,122 @@
+name: Step 21 capstone tests and releases
+
+on:
+  push:
+    branches: [main]
+    paths: ['step-21-capstone-mcp-app/**', '.github/workflows/step-21-capstone.yml']
+  pull_request:
+    paths: ['step-21-capstone-mcp-app/**', '.github/workflows/step-21-capstone.yml']
+
+concurrency:
+  group: step-21-release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-owner
+          POSTGRES_DB: stockroom_inventory
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    env:
+      DATABASE_URL: postgresql://postgres:fixture-owner@127.0.0.1:5432/stockroom_inventory
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_INVENTORY_DB: postgresql://stockroom_step21_connector:fixture-connector@127.0.0.1:5432/stockroom_inventory
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: bash scripts/check-architecture.sh
+      # The connector role is created by the migration; give it a password so
+      # the isolation suite can prove what it may and may not do.
+      - run: npm run db:migrate
+      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "ALTER ROLE stockroom_step21_connector PASSWORD 'fixture-connector'"
+      - run: npm run test:isolation
+
+  deploy-staging:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - id: credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set, so the staging deploy is skipped. Release by hand with npm run deploy:staging (RELEASE.md, the zero-cost path)."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.credentials.outputs.ready == 'true'
+        run: npm run deploy:staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - if: steps.credentials.outputs.ready == 'true'
+        name: Verify live staging OAuth discovery
+        run: |
+          for path in /.well-known/oauth-protected-resource/mcp /.well-known/oauth-authorization-server/api/auth; do
+            code=$(curl --silent --show-error --max-time 20 -o /dev/null -w "%{http_code}" "https://learn-mcp-step-21-staging.humemaisrarali.workers.dev$path")
+            echo "$path -> $code"
+            [ "$code" = "200" ] || exit 1
+          done
+
+  deploy-production:
+    needs: deploy-staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.deploy-staging.result == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - id: credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set, so the production deploy is skipped."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.credentials.outputs.ready == 'true'
+        run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - if: steps.credentials.outputs.ready == 'true'
+        name: Verify live production OAuth discovery
+        run: |
+          for path in /.well-known/oauth-protected-resource/mcp /.well-known/oauth-authorization-server/api/auth; do
+            code=$(curl --silent --show-error --max-time 20 -o /dev/null -w "%{http_code}" "https://learn-mcp-step-21.humemaisrarali.workers.dev$path")
+            echo "$path -> $code"
+            [ "$code" = "200" ] || exit 1
+          done

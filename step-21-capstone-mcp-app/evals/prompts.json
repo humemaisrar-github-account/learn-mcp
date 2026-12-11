@@ -1,0 +1,202 @@
+[
+  {
+    "id": 1,
+    "prompt": "What's running low in the stockroom?",
+    "kind": "read",
+    "expectedTool": "get_stock_levels",
+    "expectedArgs": { "low_stock_only": true },
+    "widget": "ui://stockroom/stock.html"
+  },
+  {
+    "id": 2,
+    "prompt": "Show me every product we stock, with prices.",
+    "kind": "read",
+    "expectedTool": "search_products",
+    "expectedArgs": {},
+    "widget": "ui://stockroom/stock.html"
+  },
+  {
+    "id": 3,
+    "prompt": "How much olive oil do we have left?",
+    "kind": "read",
+    "expectedTool": "search_products",
+    "expectedArgs": { "query": "olive oil" },
+    "widget": "ui://stockroom/stock.html"
+  },
+  {
+    "id": 4,
+    "prompt": "What paper products do we buy from Sundara Paper Co.?",
+    "kind": "read",
+    "expectedTool": "search_products",
+    "expectedArgs": {},
+    "widget": "ui://stockroom/stock.html"
+  },
+  {
+    "id": 5,
+    "prompt": "What are our suppliers' payment terms?",
+    "kind": "read",
+    "expectedTool": "list_suppliers",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 6,
+    "prompt": "How long does City Dairy usually take to deliver?",
+    "kind": "read",
+    "expectedTool": "list_suppliers",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 7,
+    "prompt": "Give me this morning's stockroom overview.",
+    "kind": "read",
+    "expectedTool": "get_inventory_kpis",
+    "expectedArgs": {},
+    "widget": "ui://stockroom/kpis.html"
+  },
+  {
+    "id": 8,
+    "prompt": "Which purchase orders need my approval?",
+    "kind": "read",
+    "expectedTool": "list_purchase_orders",
+    "expectedArgs": { "status": "pending_approval" },
+    "widget": null
+  },
+  {
+    "id": 9,
+    "prompt": "What did we order recently?",
+    "kind": "read",
+    "expectedTool": "list_purchase_orders",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 10,
+    "prompt": "Show me purchase order 3.",
+    "kind": "read",
+    "expectedTool": "get_purchase_order",
+    "expectedArgs": { "po_id": 3 },
+    "widget": "ui://stockroom/purchase-order.html"
+  },
+  {
+    "id": 11,
+    "prompt": "Approve purchase order 3.",
+    "kind": "write",
+    "expectedTool": "approve_purchase_order",
+    "expectedArgs": { "po_id": 3 },
+    "widget": "ui://stockroom/purchase-order.html"
+  },
+  {
+    "id": 12,
+    "prompt": "The delivery for purchase order 4 has arrived.",
+    "kind": "write",
+    "expectedTool": "receive_delivery",
+    "expectedArgs": { "po_id": 4 },
+    "widget": "ui://stockroom/purchase-order.html"
+  },
+  {
+    "id": 13,
+    "prompt": "Order 20 bottles of olive oil from Anatolia Foods.",
+    "kind": "write",
+    "expectedTool": "create_purchase_order",
+    "expectedArgs": {},
+    "widget": "ui://stockroom/purchase-order.html"
+  },
+  {
+    "id": 14,
+    "prompt": "I want to build a purchase order on screen.",
+    "kind": "read",
+    "expectedTool": "open_reorder_form",
+    "expectedArgs": {},
+    "widget": "ui://stockroom/reorder.html"
+  },
+  {
+    "id": 15,
+    "prompt": "Start a draft order with Fresh Fields Farm.",
+    "kind": "write",
+    "expectedTool": "start_po_draft",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 16,
+    "prompt": "Add 12 boxes of eggs to my draft.",
+    "kind": "write",
+    "expectedTool": "add_po_draft_line",
+    "expectedArgs": { "quantity": 12 },
+    "widget": null
+  },
+  {
+    "id": 17,
+    "prompt": "What's in my draft order so far?",
+    "kind": "read",
+    "expectedTool": "view_po_draft",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 18,
+    "prompt": "Drop the draft, I'll start again.",
+    "kind": "write",
+    "expectedTool": "clear_po_draft",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 19,
+    "prompt": "The draft looks right; submit it.",
+    "kind": "write",
+    "expectedTool": "submit_po_draft",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 20,
+    "prompt": "What are our reorder rules?",
+    "kind": "read",
+    "expectedTool": "get_company_playbook",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 21,
+    "prompt": "Update the reorder rules: we now order every Tuesday.",
+    "kind": "write",
+    "expectedTool": "update_company_playbook",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 22,
+    "prompt": "Which companies does my account belong to?",
+    "kind": "read",
+    "expectedTool": "list_my_companies",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 23,
+    "prompt": "Who works in this company?",
+    "kind": "read",
+    "expectedTool": "list_company_members",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 24,
+    "prompt": "Show me the recent audit log.",
+    "kind": "read",
+    "expectedTool": "list_audit_log",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": 25,
+    "prompt": "Which orders are approved but not delivered yet?",
+    "kind": "read",
+    "expectedTool": "list_purchase_orders",
+    "expectedArgs": { "status": "approved" },
+    "widget": null
+  }
+]
