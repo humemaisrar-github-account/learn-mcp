@@ -1,10 +1,10 @@
-[Live Step 07 MCP endpoint](https://learn-mcp-step-07.humemaisrarali.workers.dev/mcp)
+[Live Step 07 MCP endpoint](https://learn-mcp-step-07.tikhumitok.workers.dev/mcp)
 
 On 10 December 2026, the [Claude redeploy test](https://claude.ai/chat/db6c86e4-530b-45b6-ba59-6369c58d70e9) signed in to the redeployed endpoint. `list_orders` returned an empty list and a null cursor for the selected Personal company. See `claude-redeploy.jpg`.
 
 On 11 December 2026, Step 07 was redeployed to [its new MCP endpoint](https://learn-mcp-step-07.tikhumitok.workers.dev/mcp) on a Cloudflare Free account. It has its own D1 and KV and separate Hyperdrive configurations for the existing shared and dedicated Neon branches. A synthetic signup passed OAuth company selection, consent, PKCE and authenticated tool discovery. All 16 Worker tests passed.
 
-The signed-in synthetic company was assigned to the dedicated enterprise binding. Both clients successfully called `get_company_settings` and `list_orders` against the new endpoint. Settings were unset and the company had no orders. The captures below show earlier deployments. [Claude enterprise test](https://claude.ai/chat/4e790d8e-04d2-4ebf-b0d8-110193c7c471) · [ChatGPT enterprise test](https://chatgpt.com/c/6b1bf191-611c-83ee-aa63-3debc39fd011)
+The signed-in synthetic company was assigned to the dedicated enterprise binding. Both clients successfully called `get_company_settings` and `list_orders` against the new endpoint. Settings were unset and the company had no orders. [Claude prompt and result](claude-enterprise-restore.png) · [ChatGPT prompt](chatgpt-enterprise-prompt.jpg) · [ChatGPT result](chatgpt-enterprise-restore.png) · [Claude test chat](https://claude.ai/chat/4e790d8e-04d2-4ebf-b0d8-110193c7c471) · [ChatGPT test chat](https://chatgpt.com/c/6b1bf191-611c-83ee-aa63-3debc39fd011)
 
 On 8 December 2026, Step 07 moved to a Cloudflare Free account with new dedicated D1 and KV bindings and separate Hyperdrive configurations for the existing shared and enterprise Neon branches. OAuth passed and a signed-in `list_orders` call returned the fixture order from a new shared-tier test company. The same order ID was refused when requested from a second test company. The dedicated Neon connector passed a direct read-only connection check.
 
