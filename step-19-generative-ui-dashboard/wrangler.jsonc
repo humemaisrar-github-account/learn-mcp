@@ -35,6 +35,9 @@
       "id": "77ed27d1eacf46098d5deeba2efd6f7f"
     }
   ],
+  // Both tiers resolve to the same step-19 branch, so one Hyperdrive config is
+  // bound under both names. The duplicate enterprise config was removed to stay
+  // within the Free plan's 10-config limit.
   "hyperdrive": [
     {
       "binding": "SALES_DB",
@@ -42,7 +45,7 @@
     },
     {
       "binding": "ENTERPRISE_SALES_DB",
-      "id": "91002881275d4f528df9a9b18c029555"
+      "id": "c4bb99708087484d800b2167b492d0c1"
     }
   ],
   "workflows": [
