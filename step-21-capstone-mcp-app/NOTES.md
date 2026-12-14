@@ -217,7 +217,7 @@ Practice: (write your answers to the fifteen practice questions here, in one lin
 - **Client validation:** see `CLIENT.md` (discovery notes, proposal, price, demo feedback, five acceptance tests with results).
 - **Screenshots:** `claude.png` and `chatgpt.png` in this folder, at least three screens each chosen from intent.
 - **Demo video (up to three minutes):** (link after recording)
-- **Project defence (up to ten minutes):** (link after recording)
+- **Project defence (up to ten minutes):** [Watch the Step 21 project defence](https://drive.google.com/file/d/1OxUundHGsC2uA1vFWeg7dHNO8cbrmvuf/view?usp=drivesdk)
 
 ## Open questions for the client
 
