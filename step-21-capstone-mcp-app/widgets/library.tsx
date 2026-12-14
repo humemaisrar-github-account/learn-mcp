@@ -7,8 +7,8 @@ import { z } from "zod";
 
 export const formatMoney = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" });
 
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return <main className="card"><h1>{title}</h1>{children}</main>;
+export function Panel({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return <main className="card"><h1>{title}</h1>{hint && <p className="panel-hint">{hint}</p>}{children}</main>;
 }
 
 export const stockRow = z.object({
@@ -30,17 +30,25 @@ export function StockTable({ data }: { data: z.infer<typeof stockPage> }) {
   return (
     <>
       <div className="scroll"><table>
-        <thead><tr><th scope="col">Product</th><th scope="col">SKU</th><th scope="col">On hand</th><th scope="col">Reorder at</th><th scope="col">Price</th><th scope="col">Supplier</th></tr></thead>
-        <tbody>{data.products.map((product) => (
-          <tr key={product.product_id}>
-            <td>{product.name}{product.low_stock ? " — LOW" : ""}</td>
-            <td>{product.sku}</td>
-            <td>{product.on_hand}</td>
-            <td>{product.reorder_point}</td>
-            <td>{formatMoney.format(product.unit_price_cents / 100)}</td>
-            <td>{product.supplier_name}</td>
-          </tr>
-        ))}</tbody>
+        <thead><tr><th scope="col">Product</th><th scope="col">Code (SKU)</th><th scope="col">In stock</th><th scope="col">Reorder at</th><th scope="col">Unit price</th><th scope="col">Supplier</th></tr></thead>
+        <tbody>{data.products.map((product) => {
+          const shortfall = product.reorder_point - product.on_hand;
+          return (
+            <tr key={product.product_id}>
+              <td>
+                {product.name}
+                {product.low_stock && (
+                  <span className="low-tag">{shortfall > 0 ? `Low stock · ${shortfall} short` : "At reorder point"}</span>
+                )}
+              </td>
+              <td>{product.sku}</td>
+              <td>{product.on_hand}</td>
+              <td>{product.reorder_point}</td>
+              <td>{formatMoney.format(product.unit_price_cents / 100)}</td>
+              <td>{product.supplier_name}</td>
+            </tr>
+          );
+        })}</tbody>
       </table></div>
       <footer>{data.total} product{data.total === 1 ? "" : "s"} in this view.</footer>
     </>
@@ -89,10 +97,18 @@ export const poDetail = z.object({
 
 const statusLabel: Record<z.infer<typeof poDetail>["status"], string> = {
   draft: "Draft",
-  pending_approval: "Waiting for approval",
+  pending_approval: "Waiting for manager approval",
   approved: "Approved",
-  received: "Received",
+  received: "Delivery recorded",
   cancelled: "Cancelled",
+};
+
+const statusHelp: Record<z.infer<typeof poDetail>["status"], string> = {
+  draft: "This order is still a draft. Submit it to send it for manager approval.",
+  pending_approval: "A manager needs to approve this order before it is sent to the supplier. Stock has not changed yet.",
+  approved: "This order is approved. Record the delivery when the goods arrive to update stock.",
+  received: "Delivery recorded. The stock count has been updated.",
+  cancelled: "This order was cancelled and will not be sent.",
 };
 
 export function PoCard({ data }: { data: z.infer<typeof poDetail> }) {
@@ -100,15 +116,16 @@ export function PoCard({ data }: { data: z.infer<typeof poDetail> }) {
     <>
       <div className="po-head">
         <div className="po-ident">
-          <span className="po-kicker">Purchase order</span>
+          <span className="po-kicker">Order number</span>
           <strong>#{data.po_id}</strong>
         </div>
         <span className={`badge badge-${data.status}`}>{statusLabel[data.status]}</span>
       </div>
+      <p className="status-help">{statusHelp[data.status]}</p>
       <dl className="stats">
         <div><dt>Supplier</dt><dd>{data.supplier_name}</dd></div>
-        <div><dt>Total</dt><dd>{formatMoney.format(data.total_cents / 100)}</dd></div>
-        <div><dt>Ordered</dt><dd>{data.created_at.slice(0, 10)}</dd></div>
+        <div><dt>Order total</dt><dd>{formatMoney.format(data.total_cents / 100)}</dd></div>
+        <div><dt>Order date</dt><dd>{data.created_at.slice(0, 10)}</dd></div>
       </dl>
       {data.lines.length > 0 && (
         <div className="scroll"><table>
@@ -122,9 +139,9 @@ export function PoCard({ data }: { data: z.infer<typeof poDetail> }) {
       )}
       {data.note && <p className="period">{data.note}</p>}
       <div className="timeline">
-        <span>Created <b>{data.created_at.slice(0, 10)}</b></span>
-        {data.approved_at && <span>Approved <b>{data.approved_at.slice(0, 10)}</b></span>}
-        {data.received_at && <span>Received <b>{data.received_at.slice(0, 10)}</b></span>}
+        <span>Order created <b>{data.created_at.slice(0, 10)}</b></span>
+        {data.approved_at && <span>Manager approved <b>{data.approved_at.slice(0, 10)}</b></span>}
+        {data.received_at && <span>Delivery recorded <b>{data.received_at.slice(0, 10)}</b></span>}
       </div>
     </>
   );

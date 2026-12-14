@@ -22,6 +22,12 @@ const titles = {
   "purchase-order": "Purchase order",
   kpis: "Stockroom key numbers",
 } as const;
+const hints: Record<typeof WIDGET_KIND, string> = {
+  stock: "In stock is how many units are in the storeroom right now. Reorder at is the stock level where more should be ordered. SKU is the supplier's product code.",
+  reorder: "Choose a supplier and the products you need. The order goes to a manager for approval before it is sent.",
+  "purchase-order": "",
+  kpis: "Low stock means at or below the reorder point. Waiting for approval are purchase orders a manager has not approved yet.",
+};
 let toolData: unknown;
 let status = "Connecting to Stockroom…";
 let ready = false;
@@ -31,7 +37,7 @@ type Line = { key: number; product_id: string; quantity: string };
 function ReorderForm({ ready }: { ready: boolean }) {
   const [suppliers, setSuppliers] = useState<Array<{ supplier_id: number; name: string }>>([]);
   const [supplierId, setSupplierId] = useState("");
-  const [products, setProducts] = useState<Array<{ product_id: number; name: string }>>([]);
+  const [products, setProducts] = useState<Array<{ product_id: number; name: string; unit_price_cents: number }>>([]);
   const [lines, setLines] = useState<Line[]>([{ key: 0, product_id: "", quantity: "1" }]);
   const [next, setNext] = useState(1);
   const [message, setMessage] = useState("");
@@ -56,7 +62,7 @@ function ReorderForm({ ready }: { ready: boolean }) {
       .then((result) => {
         const parsed = stockPage.safeParse(result.structuredContent);
         if (!parsed.success) return;
-        setProducts(parsed.data.products.map(({ product_id, name }) => ({ product_id, name })));
+        setProducts(parsed.data.products.map(({ product_id, name, unit_price_cents }) => ({ product_id, name, unit_price_cents })));
       })
       .catch(() => setMessage("Could not load the supplier's products. Try again."));
   }, [ready, supplierId]);
@@ -96,6 +102,12 @@ function ReorderForm({ ready }: { ready: boolean }) {
     }
   }
 
+  const estimatedTotalCents = lines.reduce((total, line) => {
+    const product = products.find((item) => String(item.product_id) === line.product_id);
+    const quantity = Number(line.quantity);
+    return total + (product && Number.isFinite(quantity) && quantity > 0 ? product.unit_price_cents * quantity : 0);
+  }, 0);
+
   return (
     <form className="form" onSubmit={submit}>
       <section className="form-section">
@@ -111,30 +123,47 @@ function ReorderForm({ ready }: { ready: boolean }) {
       <section className="form-section">
         <div className="section-title">Order lines</div>
         <div className="lines">
-          {lines.map((line, index) => (
-            <div className="line-row" key={line.key}>
-              <div className="field">
-                <label htmlFor={`po-product-${line.key}`}>Product</label>
-                <select id={`po-product-${line.key}`} value={line.product_id} disabled={!supplierId || finished} required
-                  onChange={(event) => { const copy = [...lines]; copy[index] = { ...line, product_id: event.target.value }; setLines(copy); }}>
-                  <option value="">Select a product</option>
-                  {products.map((product) => <option key={product.product_id} value={product.product_id}>{product.name}</option>)}
-                </select>
+          {lines.map((line, index) => {
+            const chosen = products.find((product) => String(product.product_id) === line.product_id);
+            const productHint = chosen
+              ? `${formatMoney.format(chosen.unit_price_cents / 100)} each`
+              : !supplierId ? "Choose a supplier first."
+                : products.length ? "Pick a product." : "Loading products…";
+            return (
+              <div className="line-row" key={line.key}>
+                <div className="field">
+                  <label htmlFor={`po-product-${line.key}`}>Product</label>
+                  <select id={`po-product-${line.key}`} value={line.product_id} disabled={!supplierId || finished} required
+                    onChange={(event) => { const copy = [...lines]; copy[index] = { ...line, product_id: event.target.value }; setLines(copy); }}>
+                    <option value="">Select a product</option>
+                    {products.map((product) => <option key={product.product_id} value={product.product_id}>{product.name}</option>)}
+                  </select>
+                  <span className="field-hint">{productHint}</span>
+                </div>
+                <div className="field field-qty">
+                  <label htmlFor={`po-qty-${line.key}`}>Quantity</label>
+                  <input id={`po-qty-${line.key}`} type="number" min="1" max="10000" value={line.quantity} disabled={finished} required
+                    onChange={(event) => { const copy = [...lines]; copy[index] = { ...line, quantity: event.target.value }; setLines(copy); }} />
+                </div>
+                {lines.length > 1 && <button type="button" className="remove" onClick={() => setLines(lines.filter((item) => item.key !== line.key))}>Remove</button>}
               </div>
-              <div className="field field-qty">
-                <label htmlFor={`po-qty-${line.key}`}>Quantity</label>
-                <input id={`po-qty-${line.key}`} type="number" min="1" max="10000" value={line.quantity} disabled={finished} required
-                  onChange={(event) => { const copy = [...lines]; copy[index] = { ...line, quantity: event.target.value }; setLines(copy); }} />
-              </div>
-              {lines.length > 1 && <button type="button" className="remove" onClick={() => setLines(lines.filter((item) => item.key !== line.key))}>Remove</button>}
-            </div>
-          ))}
+            );
+          })}
         </div>
         <button type="button" className="secondary add-line" disabled={lines.length >= 25 || saving || finished}
           onClick={() => { setLines([...lines, { key: next, product_id: "", quantity: "1" }]); setNext(next + 1); }}>+ Add line</button>
       </section>
+      {estimatedTotalCents > 0 && (
+        <div className="order-summary">
+          <span>Estimated total <small>(confirmed from the catalog when you submit)</small></span>
+          <strong>{formatMoney.format(estimatedTotalCents / 100)}</strong>
+        </div>
+      )}
       <div className="form-footer">
-        <div className="status" role="status" aria-live="polite">{message || (!ready && status)}</div>
+        <div className="footer-info">
+          <p className="form-help">Submitting creates the order as “Waiting for manager approval”. Stock changes only when the delivery is recorded.</p>
+          <div className="status" role="status" aria-live="polite">{message || (!ready && status)}</div>
+        </div>
         <button className="primary" type="submit" disabled={!ready || saving || finished}>Create purchase order</button>
       </div>
     </form>
@@ -146,8 +175,7 @@ function render() {
   const kpis = kpiResult.safeParse(toolData);
   const order = poDetail.safeParse(toolData);
   const orderWrapped = poDetail.safeParse((toolData as { order?: unknown } | undefined)?.order);
-  root.render(<Panel title={titles[WIDGET_KIND]}>{
-    WIDGET_KIND === "reorder" ? <ReorderForm ready={ready} /> :
+  root.render(<Panel title={titles[WIDGET_KIND]} hint={hints[WIDGET_KIND] || undefined}>{    WIDGET_KIND === "reorder" ? <ReorderForm ready={ready} /> :
       WIDGET_KIND === "kpis" && kpis.success ? <KpiGrid data={kpis.data} /> :
       WIDGET_KIND === "purchase-order" && orderWrapped.success ? <PoCard data={orderWrapped.data} /> :
       WIDGET_KIND === "purchase-order" && order.success ? <PoCard data={order.data} /> :
