@@ -2,7 +2,13 @@
 
 **Status:** preparation complete, validation session not yet held. The discovery questions, proposal and price below are ready to use; the discovery notes, demo feedback and acceptance-test results are recorded during and after the session, and the status line is updated then.
 
-**Client:** a classmate or local small business playing a small distributor or retailer (name to be filled in at the session).
+**Session type:** classmate role-play for a small distributor or retailer.
+
+**Participant name or agreed initials:** [fill in at the session]
+
+**Date and format:** [fill in after the session]
+
+**Business scenario chosen by the participant:** [fill in after discovery]
 
 ## Discovery (30-minute interview)
 
@@ -44,7 +50,7 @@ Ask these, and write the answers in the client's own words underneath.
 - Multi-message order drafts and a per-user write limit.
 - Setup: catalog load, playbook setup, two sample weeks of data, staff invited.
 
-**Out of scope (agreed as next steps)**
+**Proposed out of scope (confirm during the session)**
 
 - Editing products and suppliers from the chat.
 - Importing supplier price lists from CSV in the background.
@@ -66,7 +72,11 @@ Costs behind it: Workers Paid $5/month, Neon Launch about $19/month, domain and 
 
 ## Demo (live, up to 20 minutes)
 
+Opening script: “Thanks for helping me test Stockroom Inventory. Imagine you run a small distribution business. I’ll show you the stock overview and where to prepare an order. Then I’d like you to try five tasks on your own. Please tell me what you expected, what you saw, and what felt confusing.”
+
 Script: connect the connector, ask "how is the stockroom doing?" (KPI dashboard), "what is running low?" (stock table), build and submit an order from the reorder form, approve it as the manager with `APPROVE ORDER`, record the delivery, run the weekly reorder review, and show the audit log. Close with the price and the acceptance tests.
+
+Use a demo company for the walkthrough and a test company for the hands-on tasks. If using the same test company, record the stock baseline after the walkthrough. Have a test manager account ready for approval and audit-log access. The participant types the prompts and operates the app. Record any coaching or retry that was needed.
 
 ### Feedback
 
@@ -77,6 +87,7 @@ Script: connect the connector, ask "how is the stockroom doing?" (KPI dashboard)
 - What they asked for that is missing:
 - What they would drop:
 - Quotes worth keeping:
+- Reaction to the quoted $149 monthly and $750 onboarding price:
 
 ## Acceptance tests (in the client's words)
 
@@ -91,3 +102,25 @@ Script: connect the connector, ask "how is the stockroom doing?" (KPI dashboard)
 | 5 | "Show me what was done today, so I can check my staff's work." | pending |
 
 A test passes only when the client performs it themselves and confirms the result matches their words; note the tool and screen they saw next to each result.
+
+### Prompts for the participant
+
+1. “How many bags of Basmati Rice 10kg do we have in stock right now?” Compare the returned quantity against the test company's known on-hand count.
+2. “Show me everything at or below its reorder point so I can prepare Monday’s order.” Check that the expected low-stock products appear in the stock table.
+3. “Open a purchase-order form for five bags of Basmati Rice 10kg from Anatolia Foods. I want a manager to approve the order before it goes to the supplier.” The participant selects the supplier and product, enters the quantity, and submits in the test company. Note the actual order ID and confirm it waits for approval.
+4. “As manager, approve test purchase order #[ID]. Record that five bags of Basmati Rice 10kg arrived against that order, then show me the new stock count.” Use the actual order ID from test 3. The participant follows the approval confirmation first, then records the delivery. Compare the before and after counts and confirm the increase matches the quantity received. If the order cannot be approved, record what blocked the delivery test.
+5. “Show me today’s stockroom activity for purchase order #[ID]. Who created it, who approved it, and what delivery was recorded?” The participant uses the test manager account and checks which actions appear in the audit log.
+
+If the test catalog uses a different product or supplier, substitute its actual names before starting and record the exact prompt used.
+
+### Evidence to capture during the session
+
+| Test | First attempt | Retry or final outcome | Actual result, tool or screen, and participant feedback |
+| --- | --- | --- | --- |
+| 1. Stock quantity | Not run | Pending | Expected count [ ]; returned count [ ]; what the participant confirmed [ ] |
+| 2. Low-stock list | Not run | Pending | Expected products [ ]; returned products [ ]; what the participant noticed [ ] |
+| 3. Purchase order | Not run | Pending | Order ID [ ]; status [ ]; help needed [ ] |
+| 4. Delivery | Not run | Pending | Order ID [ ]; stock before [ ]; quantity received [ ]; stock after [ ]; help needed [ ] |
+| 5. Audit trail | Not run | Pending | Order ID [ ]; actions shown [ ]; what the participant could verify [ ] |
+
+Add the date, client app, actual prompts and any supporting screenshot or chat link if available and the participant agrees to share it. Use the participant's wording for feedback and preserve failed first attempts when recording a successful retry.
