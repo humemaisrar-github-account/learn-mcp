@@ -28,7 +28,7 @@ let ready = false;
 
 type Line = { key: number; product_id: string; quantity: string };
 
-function ReorderForm() {
+function ReorderForm({ ready }: { ready: boolean }) {
   const [suppliers, setSuppliers] = useState<Array<{ supplier_id: number; name: string }>>([]);
   const [supplierId, setSupplierId] = useState("");
   const [products, setProducts] = useState<Array<{ product_id: number; name: string }>>([]);
@@ -48,7 +48,7 @@ function ReorderForm() {
         setSuppliers(parsed.data.map(({ supplier_id, name }) => ({ supplier_id, name })));
       })
       .catch(() => setMessage("Could not load suppliers. Ask in chat for the supplier list."));
-  }, []);
+  }, [ready]);
 
   useEffect(() => {
     if (!ready || !supplierId) { setProducts([]); return; }
@@ -59,7 +59,7 @@ function ReorderForm() {
         setProducts(parsed.data.products.map(({ product_id, name }) => ({ product_id, name })));
       })
       .catch(() => setMessage("Could not load the supplier's products. Try again."));
-  }, [supplierId]);
+  }, [ready, supplierId]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -97,37 +97,46 @@ function ReorderForm() {
   }
 
   return (
-    <form onSubmit={submit}>
-      <div className="fields">
-        <label>Supplier
-          <select value={supplierId} onChange={(event) => setSupplierId(event.target.value)} required>
+    <form className="form" onSubmit={submit}>
+      <section className="form-section">
+        <div className="section-title">Supplier</div>
+        <div className="field">
+          <label htmlFor="po-supplier">Who are we ordering from?</label>
+          <select id="po-supplier" value={supplierId} onChange={(event) => setSupplierId(event.target.value)} required>
             <option value="">Select a supplier</option>
             {suppliers.map((item) => <option key={item.supplier_id} value={item.supplier_id}>{item.name}</option>)}
           </select>
-        </label>
-      </div>
-      {lines.map((line, index) => (
-        <div className="fields" key={line.key}>
-          <label>Product
-            <select value={line.product_id} disabled={!supplierId || finished} required
-              onChange={(event) => { const copy = [...lines]; copy[index] = { ...line, product_id: event.target.value }; setLines(copy); }}>
-              <option value="">Select a product</option>
-              {products.map((product) => <option key={product.product_id} value={product.product_id}>{product.name}</option>)}
-            </select>
-          </label>
-          <label>Quantity
-            <input type="number" min="1" max="10000" value={line.quantity} disabled={finished} required
-              onChange={(event) => { const copy = [...lines]; copy[index] = { ...line, quantity: event.target.value }; setLines(copy); }} />
-          </label>
-          {lines.length > 1 && <button type="button" className="remove" onClick={() => setLines(lines.filter((item) => item.key !== line.key))}>Remove line</button>}
         </div>
-      ))}
-      <div className="actions">
-        <button type="button" disabled={lines.length >= 25 || saving || finished}
-          onClick={() => { setLines([...lines, { key: next, product_id: "", quantity: "1" }]); setNext(next + 1); }}>Add line</button>
+      </section>
+      <section className="form-section">
+        <div className="section-title">Order lines</div>
+        <div className="lines">
+          {lines.map((line, index) => (
+            <div className="line-row" key={line.key}>
+              <div className="field">
+                <label htmlFor={`po-product-${line.key}`}>Product</label>
+                <select id={`po-product-${line.key}`} value={line.product_id} disabled={!supplierId || finished} required
+                  onChange={(event) => { const copy = [...lines]; copy[index] = { ...line, product_id: event.target.value }; setLines(copy); }}>
+                  <option value="">Select a product</option>
+                  {products.map((product) => <option key={product.product_id} value={product.product_id}>{product.name}</option>)}
+                </select>
+              </div>
+              <div className="field field-qty">
+                <label htmlFor={`po-qty-${line.key}`}>Quantity</label>
+                <input id={`po-qty-${line.key}`} type="number" min="1" max="10000" value={line.quantity} disabled={finished} required
+                  onChange={(event) => { const copy = [...lines]; copy[index] = { ...line, quantity: event.target.value }; setLines(copy); }} />
+              </div>
+              {lines.length > 1 && <button type="button" className="remove" onClick={() => setLines(lines.filter((item) => item.key !== line.key))}>Remove</button>}
+            </div>
+          ))}
+        </div>
+        <button type="button" className="secondary add-line" disabled={lines.length >= 25 || saving || finished}
+          onClick={() => { setLines([...lines, { key: next, product_id: "", quantity: "1" }]); setNext(next + 1); }}>+ Add line</button>
+      </section>
+      <div className="form-footer">
+        <div className="status" role="status" aria-live="polite">{message || (!ready && status)}</div>
         <button className="primary" type="submit" disabled={!ready || saving || finished}>Create purchase order</button>
       </div>
-      <div className="status" role="status">{message || (!ready && status)}</div>
     </form>
   );
 }
@@ -138,7 +147,7 @@ function render() {
   const order = poDetail.safeParse(toolData);
   const orderWrapped = poDetail.safeParse((toolData as { order?: unknown } | undefined)?.order);
   root.render(<Panel title={titles[WIDGET_KIND]}>{
-    WIDGET_KIND === "reorder" ? <ReorderForm /> :
+    WIDGET_KIND === "reorder" ? <ReorderForm ready={ready} /> :
       WIDGET_KIND === "kpis" && kpis.success ? <KpiGrid data={kpis.data} /> :
       WIDGET_KIND === "purchase-order" && orderWrapped.success ? <PoCard data={orderWrapped.data} /> :
       WIDGET_KIND === "purchase-order" && order.success ? <PoCard data={order.data} /> :

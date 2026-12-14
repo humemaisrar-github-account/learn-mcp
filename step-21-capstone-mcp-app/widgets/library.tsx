@@ -98,11 +98,17 @@ const statusLabel: Record<z.infer<typeof poDetail>["status"], string> = {
 export function PoCard({ data }: { data: z.infer<typeof poDetail> }) {
   return (
     <>
+      <div className="po-head">
+        <div className="po-ident">
+          <span className="po-kicker">Purchase order</span>
+          <strong>#{data.po_id}</strong>
+        </div>
+        <span className={`badge badge-${data.status}`}>{statusLabel[data.status]}</span>
+      </div>
       <dl className="stats">
-        <div><dt>Order</dt><dd>#{data.po_id}</dd></div>
-        <div><dt>Status</dt><dd>{statusLabel[data.status]}</dd></div>
         <div><dt>Supplier</dt><dd>{data.supplier_name}</dd></div>
         <div><dt>Total</dt><dd>{formatMoney.format(data.total_cents / 100)}</dd></div>
+        <div><dt>Ordered</dt><dd>{data.created_at.slice(0, 10)}</dd></div>
       </dl>
       {data.lines.length > 0 && (
         <div className="scroll"><table>
@@ -115,11 +121,11 @@ export function PoCard({ data }: { data: z.infer<typeof poDetail> }) {
         </table></div>
       )}
       {data.note && <p className="period">{data.note}</p>}
-      <p className="period">
-        Created {data.created_at.slice(0, 10)}
-        {data.approved_at ? ` · approved ${data.approved_at.slice(0, 10)}` : ""}
-        {data.received_at ? ` · received ${data.received_at.slice(0, 10)}` : ""}
-      </p>
+      <div className="timeline">
+        <span>Created <b>{data.created_at.slice(0, 10)}</b></span>
+        {data.approved_at && <span>Approved <b>{data.approved_at.slice(0, 10)}</b></span>}
+        {data.received_at && <span>Received <b>{data.received_at.slice(0, 10)}</b></span>}
+      </div>
     </>
   );
 }
