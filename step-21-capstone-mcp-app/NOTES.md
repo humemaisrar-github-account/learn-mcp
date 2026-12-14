@@ -216,7 +216,7 @@ Practice: (write your answers to the fifteen practice questions here, in one lin
 
 - **Client validation:** see `CLIENT.md` (discovery notes, proposal, price, demo feedback, five acceptance tests with results).
 - **Screenshots:** `claude.png` and `chatgpt.png` in this folder, at least three screens each chosen from intent.
-- **Demo video (up to three minutes):** (link after recording)
+- **Demo video (up to three minutes):** [Watch the Stockroom Inventory client demo](https://drive.google.com/file/d/1UobUSpwocE-RmCVx9B09_QN7l2Rndc-y/view?usp=drivesdk)
 - **Project defence (up to ten minutes):** [Watch the Step 21 project defence](https://drive.google.com/file/d/1OxUundHGsC2uA1vFWeg7dHNO8cbrmvuf/view?usp=drivesdk)
 
 ## Open questions for the client
