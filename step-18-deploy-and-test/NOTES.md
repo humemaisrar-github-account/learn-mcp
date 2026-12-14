@@ -61,7 +61,7 @@ Practice: 1 C, 2 A, 3 B, 4 C, 5 B, 6 A, 7 D, 8 C, 9 D, 10 A
 
 ## Project defence
 
-Project defence link pending.
+[Watch the Step 18 project defence](https://drive.google.com/file/d/1Drdi0VjwYswSHVkPHSFpEpjO46ZRx3j5/view?usp=drivesdk)
 
 ## Reflection
 
