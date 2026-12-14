@@ -1,6 +1,12 @@
 -- Each section runs on an isolated Step 19 database with the demo data.
 BEGIN;
 DO $check$
+DECLARE
+  global_table text;
+  -- Global billing tables hold no company column and no tenant rows by
+  -- design, so they are the only tables expected to have no row-level
+  -- security. Everything else in sales and staging must have forced RLS.
+  global_tables text[] := ARRAY['sales.plans', 'sales.stripe_events'];
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_roles WHERE rolname = 'stockroom_step17_connector'
@@ -8,14 +14,43 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'The connector role can bypass its intended privileges';
   END IF;
+
+  FOREACH global_table IN ARRAY global_tables LOOP
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE format('%I.%I', n.nspname, c.relname) = global_table AND c.relkind = 'r'
+    ) THEN
+      RAISE EXCEPTION 'Global billing table % is missing', global_table;
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE format('%I.%I', table_schema, table_name) = global_table
+        AND column_name = 'org_id'
+    ) THEN
+      RAISE EXCEPTION '% should hold no tenant rows', global_table;
+    END IF;
+  END LOOP;
+
   IF EXISTS (
     SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname IN ('sales', 'staging') AND c.relkind = 'r'
-      AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity
-        OR has_table_privilege('stockroom_step17_connector', c.oid, 'TRUNCATE')
+      AND format('%I.%I', n.nspname, c.relname) <> ALL (global_tables)
+      AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity)
+  ) THEN
+    RAISE EXCEPTION 'A business table is missing forced RLS';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname IN ('sales', 'staging') AND c.relkind = 'r'
+      AND (has_table_privilege('stockroom_step17_connector', c.oid, 'TRUNCATE')
         OR has_table_privilege(current_user, c.oid, 'TRUNCATE'))
   ) THEN
-    RAISE EXCEPTION 'A business table is missing forced RLS or grants TRUNCATE';
+    RAISE EXCEPTION 'A table grants TRUNCATE';
+  END IF;
+
+  IF has_table_privilege('stockroom_step17_connector', 'sales.stripe_events', 'SELECT, INSERT, UPDATE, DELETE') THEN
+    RAISE EXCEPTION 'The connector must reach sales.stripe_events only through its functions';
   END IF;
 END
 $check$;
